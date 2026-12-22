@@ -1,0 +1,75 @@
+/* ---------- Animations ----------
+   All motion lives here so the layout in style.css stays untouched.
+   Everything sits inside this media query, so visitors who turn on
+   "reduce motion" in their OS get the static site automatically.
+   Put new animations inside it too.
+   (The theme reveal and the zoom "float back" are driven from
+   js/main.js, which also skips them under reduced motion.) */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --dur: 180ms;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1); /* overshoots a little, then settles */
+  }
+
+  /* ----- Tiles: hard-shadow hover -----
+     On hover a tile pops up and to the left, leaving a solid, unblurred
+     shadow down-right. Link tiles press into their shadow when clicked.
+     --pop and --line (size and colour) are set per tile in style.css. */
+  .tile {
+    transition:
+      transform 220ms var(--spring),
+      box-shadow 220ms var(--ease),
+      color var(--dur) var(--ease);
+  }
+  .tile:hover {
+    z-index: 2; /* draw above neighbours so the shadow isn't covered */
+    transform: translate(calc(var(--pop) / -2), calc(var(--pop) / -2));
+    box-shadow: var(--pop) var(--pop) 0 0 var(--line);
+  }
+  a.tile:active {
+    transform: translate(calc(var(--pop) / 2 - 2px), calc(var(--pop) / 2 - 2px));
+    box-shadow: 2px 2px 0 0 var(--line);
+    transition-duration: 60ms;
+  }
+
+  /* ----- Floating buttons (theme + shuffle) ----- */
+  .fab {
+    transition: transform 250ms var(--spring), box-shadow 250ms var(--ease);
+  }
+  .fab:hover {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow: 0 10px 28px rgb(0 0 0 / .22);
+  }
+  .fab:active { transform: scale(.92); transition-duration: 80ms; }
+
+  /* Shuffle: arrows nudge on hover (JS also spins it on click) */
+  .shuffle svg { transition: transform 300ms var(--spring); }
+  .shuffle:hover svg { transform: rotate(-12deg) scale(1.1); }
+
+  /* Sun and moon spin past each other when the theme flips */
+  .theme-toggle svg {
+    transition: transform 500ms var(--spring), opacity 250ms var(--ease);
+  }
+  /* On hover the visible icon turns a little: rays spin, moon tilts */
+  :root[data-theme=light] .theme-toggle:hover .sun { transform: rotate(45deg); }
+  :root[data-theme=dark] .theme-toggle:hover .moon { transform: rotate(-20deg); }
+
+  /* Theme change: the new theme grows out of the button as a circle.
+     JS animates the clip-path; this just turns off the default crossfade. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* Example: a pulse on the status dot (uncomment to try it):
+
+  .dot { animation: pulse 2s var(--ease) infinite; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgb(22 163 74 / .18); }
+    50%      { box-shadow: 0 0 0 8px rgb(22 163 74 / 0); }
+  }
+  */
+}

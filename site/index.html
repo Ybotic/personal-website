@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yuvraj Mehta</title>
+  <meta name="description" content="CS sophomore at UMD College Park, minoring in Quantum. Building qcert, former TechSyndicate president, open to Summer 2027 internships.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+
+  <!-- Set the theme before the page paints so it never flashes the wrong one.
+       Light is the default; a visitor's own choice from the toggle wins. -->
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      document.documentElement.dataset.theme = saved || 'light';
+    })();
+  </script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <div class="widgets">
+    <button class="fab theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.5"/>
+        <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
+      </svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+    <button class="fab shuffle" id="shuffle" type="button" aria-label="Shuffle the tiles" title="Shuffle the tiles">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+      </svg>
+    </button>
+  </div>
+
+  <main class="grid">
+    <section class="tile hero">
+      <div class="status"><span class="dot"></span>Open to Summer 2027 internships</div>
+      <div>
+        <h1>Yuvraj Mehta</h1>
+        <p>CS sophomore at UMD College Park, minoring in Quantum. I build things, lead teams, and keep it fun.</p>
+      </div>
+    </section>
+
+    <section class="tile building">
+      <div class="label">Building now</div>
+      <div>
+        <div class="title">qcert</div>
+        <p>Certifies and repairs QEC decoders for qLDPC codes.</p>
+      </div>
+    </section>
+
+    <section class="tile led">
+      <div class="label">Led</div>
+      <div>
+        <div class="title">TechSyndicate</div>
+        <p>President 2024 · 40+ members · hackathons</p>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="label">Studying</div>
+      <div>
+        <div class="title">UMD '29</div>
+        <p>BS Computer Science, Quantum minor</p>
+      </div>
+    </section>
+
+    <!-- TODO: replace the # hrefs with your real URLs -->
+    <a class="tile" href="#" target="_blank" rel="noopener">
+      <span class="label">Code</span><span class="title">GitHub ↗</span>
+    </a>
+    <a class="tile" href="#" target="_blank" rel="noopener">
+      <span class="label">Network</span><span class="title">LinkedIn ↗</span>
+    </a>
+    <!-- Drop your résumé at assets/resume.pdf -->
+    <a class="tile" href="assets/resume.pdf" target="_blank" rel="noopener">
+      <span class="label">Résumé</span><span class="title">PDF ↗</span>
+    </a>
+    <!-- TODO: set both the mailto and the visible text to your email -->
+    <a class="tile contact" href="mailto:you@example.com">
+      <span class="label">Say hi</span><span class="title">you@example.com</span>
+    </a>
+  </main>
+</body>
+</html>
