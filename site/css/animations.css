@@ -48,6 +48,37 @@
   .shuffle svg { transition: transform 300ms var(--spring); }
   .shuffle:hover svg { transform: rotate(-12deg) scale(1.1); }
 
+  /* Widget cards slide out of their button */
+  .widget[open] .card { animation: card-in 300ms var(--spring); }
+  @keyframes card-in { from { opacity: 0; transform: translateX(12px); } }
+  .action { transition: transform 200ms var(--spring); }
+  .action:active { transform: scale(.96); }
+
+  /* Spotify: the record spins while a song is playing */
+  .music.playing summary svg { animation: spin 4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Pokémon team: the ball tilts, sprites hop, name tags slide in */
+  .team svg, .team img { transition: transform 300ms var(--spring); }
+  .team summary:hover svg { transform: rotate(-20deg) scale(1.1); }
+  .team li:hover img { transform: translateY(-3px) scale(1.12); }
+  .team .name {
+    transform: translateX(6px);
+    transition: transform 220ms var(--spring), opacity var(--dur) var(--ease);
+  }
+  .team li:hover .name { transform: none; }
+
+  /* The pill grows and shrinks smoothly. content-visibility keeps the
+     sprites on screen until the closing animation has finished. */
+  .team::details-content {
+    opacity: 0;
+    transition:
+      grid-template-rows 420ms cubic-bezier(.4, 0, .2, 1),
+      opacity 300ms ease,
+      content-visibility 420ms allow-discrete;
+  }
+  .team[open]::details-content { opacity: 1; }
+
   /* Sun and moon spin past each other when the theme flips */
   .theme-toggle svg {
     transition: transform 500ms var(--spring), opacity 250ms var(--ease);

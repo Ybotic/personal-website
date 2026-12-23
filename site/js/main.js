@@ -3,7 +3,10 @@
 //   1. the light/dark theme toggle
 //   2. the shuffle button
 //   3. drag-to-rearrange tiles
-//   4. the "float back" animation whenever tiles move (shuffle, drag, zoom, resize)
+//   4. the Pokémon team starting open on wide screens
+//   5. the Spotify "now playing" widget
+//   6. the qubit widget
+//   7. the "float back" animation whenever tiles move (shuffle, drag, zoom, resize)
 
 const root = document.documentElement;
 const grid = document.querySelector('.grid');
@@ -313,7 +316,125 @@ function endDrag(e) {
 }
 
 /* =====================================================================
-   4. Float back on zoom / resize
+   4. Pokémon team
+   Starts open where there's room; on smaller screens it would cover the
+   tiles, so it stays a button until tapped.
+   ===================================================================== */
+
+document.getElementById('team').open = matchMedia('(min-width: 1101px) and (min-height: 720px)').matches;
+
+/* =====================================================================
+   5. Spotify
+   Asks our own /api/now-playing (see api/now-playing.mjs) for the song.
+   Until that answers, the button stays hidden, so an error or a plain
+   static server never shows visitors a broken widget.
+   ===================================================================== */
+
+const music = document.getElementById('music');
+
+async function updateSong() {
+  if (document.hidden) return;
+  try {
+    const res = await fetch('/api/now-playing');
+    const song = res.ok ? await res.json() : null;
+    if (!song) return;
+
+    const art = music.querySelector('img');
+    art.hidden = !song.art;
+    if (song.art && art.src !== song.art) art.src = song.art;
+    music.querySelector('.song').href = song.url;
+    music.querySelector('.song-state').textContent = `${song.playing ? 'Playing' : 'Last played'} on Spotify`;
+    music.querySelector('.song-title').textContent = song.title;
+    music.querySelector('.song-artist').textContent = song.artist;
+    music.classList.toggle('playing', song.playing);
+    music.hidden = false;
+  } catch {} // offline or no API: leave things as they are
+}
+
+updateSong();
+setInterval(updateSong, 60_000);
+document.addEventListener('visibilitychange', updateSong); // catch up on return
+
+/* =====================================================================
+   6. Widget cards and the qubit
+   ===================================================================== */
+
+// Any open card closes on Escape or a click elsewhere. (Opening one card
+// already closes the others: they share name="widget" in the HTML.)
+const openWidget = () => document.querySelector('.widget[open]');
+addEventListener('click', (e) => {
+  const open = openWidget();
+  if (open && !open.contains(e.target)) open.open = false;
+});
+addEventListener('keydown', (e) => {
+  const open = openWidget();
+  if (e.key !== 'Escape' || !open) return;
+  if (open.contains(document.activeElement)) open.querySelector('summary').focus();
+  open.open = false;
+});
+
+/* ----- Qubit -----
+   The arrow is a point on the Bloch sphere: theta is the angle down from
+   |0>, phi the angle around the equator. Superposing tips it to the
+   equator, where it circles; measuring snaps it to a pole, 50/50. */
+{
+  const el = document.getElementById('qubit');
+  const [line, tip] = [el.querySelector('.state'), el.querySelector('.tip')];
+  const button = el.querySelector('.action');
+  const readout = el.querySelector('.readout');
+  const counts = el.querySelectorAll('.tally b');
+  const tally = [0, 0];
+  let superposed = false;
+  let theta = 0;
+  let target = 0;
+  let phi = Math.PI / 2;
+  let last = 0;
+  let raf = 0;
+
+  function draw() {
+    const x = 90 + 60 * Math.sin(theta) * Math.sin(phi);
+    const y = 85 - 60 * Math.cos(theta) + 18 * Math.sin(theta) * Math.cos(phi);
+    line.setAttribute('x2', x);
+    line.setAttribute('y2', y);
+    tip.setAttribute('cx', x);
+    tip.setAttribute('cy', y);
+  }
+
+  function step(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    theta += (target - theta) * (1 - Math.exp(-12 * dt));
+    if (superposed) phi += 1.5 * dt;
+    const settled = !superposed && Math.abs(target - theta) < 0.005;
+    if (settled) theta = target;
+    draw();
+    raf = settled || !el.open ? 0 : requestAnimationFrame(step);
+  }
+
+  function move() {
+    if (!motionOK()) { theta = target; return draw(); }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+  }
+
+  button.addEventListener('click', () => {
+    superposed = !superposed;
+    if (superposed) {
+      target = Math.PI / 2;
+      readout.textContent = '50% |0⟩, 50% |1⟩';
+    } else {
+      const bit = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
+      target = bit * Math.PI;
+      counts[bit].textContent = ++tally[bit];
+      readout.textContent = `|${bit}⟩`;
+    }
+    button.textContent = superposed ? 'Measure' : 'Superpose';
+    move();
+  });
+  el.addEventListener('toggle', () => { if (el.open) move(); });
+}
+
+/* =====================================================================
+   7. Float back on zoom / resize
    Ctrl + scroll zoom changes the page's width in CSS pixels, so the grid
    lays out again. Tiles glide from their old box to the new one.
    ===================================================================== */

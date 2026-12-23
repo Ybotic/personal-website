@@ -40,6 +40,104 @@
         <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
       </svg>
     </button>
+    <!-- Qubit: superpose it, then measure it -->
+    <details class="widget qubit" id="qubit" name="widget">
+      <summary class="fab" aria-label="Flip a qubit" title="Flip a qubit">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <!-- a ket, |•⟩: how a quantum state is written -->
+          <path d="M5.5 4.5v15M15 4.5l4 7.5-4 7.5"/>
+          <circle cx="10.5" cy="12" r="1.25" fill="currentColor"/>
+        </svg>
+      </summary>
+      <div class="card">
+        <svg class="bloch" viewBox="0 0 180 170" aria-hidden="true">
+          <circle cx="90" cy="85" r="60"/>
+          <ellipse cx="90" cy="85" rx="60" ry="18"/>
+          <path class="axis" d="M90 25v120"/>
+          <text x="90" y="16">|0⟩</text>
+          <text x="90" y="163">|1⟩</text>
+          <line class="state" x1="90" y1="85" x2="90" y2="28"/>
+          <circle class="tip" cx="90" cy="28" r="6"/>
+        </svg>
+        <div class="readout" aria-live="polite">|0⟩</div>
+        <button class="action" type="button">Superpose</button>
+        <div class="tally">Measured: <b>0</b> zeros, <b>0</b> ones</div>
+      </div>
+    </details>
+
+    <!-- Spotify: hidden until js/main.js gets a song from /api/now-playing -->
+    <details class="widget music" id="music" name="widget" hidden>
+      <summary class="fab" aria-label="What I'm listening to" title="What I'm listening to">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5"/>
+          <circle cx="12" cy="12" r="2.5"/>
+          <path d="M6.5 12A5.5 5.5 0 0 1 12 6.5M17.5 12a5.5 5.5 0 0 1-5.5 5.5"/>
+        </svg>
+      </summary>
+      <a class="card song" target="_blank" rel="noopener">
+        <img alt="" width="64" height="64" draggable="false">
+        <span class="song-text">
+          <span class="song-state"></span>
+          <span class="song-title"></span>
+          <span class="song-artist"></span>
+        </span>
+      </a>
+    </details>
+    <!-- Pokémon team: the Poké Ball opens and closes it. Sprites from github.com/PokeAPI/sprites;
+         the .png versions are stills for visitors who prefer reduced motion. -->
+    <details class="team" id="team">
+      <summary aria-label="My Pokémon team" title="My Pokémon team">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5"/>
+          <path d="M2.5 12H9M15 12h6.5"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </summary>
+      <ul>
+        <li>
+          <picture>
+            <source srcset="assets/pokemon/gengar-mega.png" media="(prefers-reduced-motion: reduce)">
+            <img src="assets/pokemon/gengar-mega.gif" alt="Mega Gengar" width="38" height="38" draggable="false">
+          </picture>
+          <span class="name" aria-hidden="true">Mega Gengar</span>
+        </li>
+        <li>
+          <picture>
+            <source srcset="assets/pokemon/archaludon.png" media="(prefers-reduced-motion: reduce)">
+            <img src="assets/pokemon/archaludon.gif" alt="Archaludon" width="38" height="38" draggable="false">
+          </picture>
+          <span class="name" aria-hidden="true">Archaludon</span>
+        </li>
+        <li>
+          <picture>
+            <source srcset="assets/pokemon/vivillon.png" media="(prefers-reduced-motion: reduce)">
+            <img src="assets/pokemon/vivillon.gif" alt="Vivillon" width="38" height="38" draggable="false">
+          </picture>
+          <span class="name" aria-hidden="true">Vivillon</span>
+        </li>
+        <li>
+          <picture>
+            <source srcset="assets/pokemon/incineroar.png" media="(prefers-reduced-motion: reduce)">
+            <img src="assets/pokemon/incineroar.gif" alt="Incineroar" width="38" height="38" draggable="false">
+          </picture>
+          <span class="name" aria-hidden="true">Incineroar</span>
+        </li>
+        <li>
+          <picture>
+            <source srcset="assets/pokemon/rillaboom.png" media="(prefers-reduced-motion: reduce)">
+            <img src="assets/pokemon/rillaboom.gif" alt="Rillaboom" width="38" height="38" draggable="false">
+          </picture>
+          <span class="name" aria-hidden="true">Rillaboom</span>
+        </li>
+        <li>
+          <picture>
+            <source srcset="assets/pokemon/politoed.png" media="(prefers-reduced-motion: reduce)">
+            <img src="assets/pokemon/politoed.gif" alt="Politoed" width="38" height="38" draggable="false">
+          </picture>
+          <span class="name" aria-hidden="true">Politoed</span>
+        </li>
+      </ul>
+    </details>
   </div>
 
   <main class="grid">
