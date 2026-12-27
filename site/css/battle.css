@@ -2,29 +2,12 @@
    The button under the Pokémon, and the battle game it opens (js/battle/). */
 
 /* ---------- Button ---------- */
-.fight {
-  position: relative;
-  width: 48px;
-  padding: 7px 0 9px;
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  border: 1px solid light-dark(rgb(17 24 39 / .08), rgb(255 255 255 / .1));
-  border-radius: 24px;
-  background-color: var(--tile);
-  color: var(--ink);
-  box-shadow: 0 6px 20px var(--shadow-color), 0 0 0 0 rgb(239 68 68 / .5);
-  font: 700 10px/1.15 var(--font-display);
-  letter-spacing: .04em;
-  cursor: pointer;
-}
-.fight svg { width: 32px; height: 32px; stroke: #111827; stroke-width: 1.6; }
+/* A round .fab like the others, with a coloured Poké Ball */
+.fight svg { width: 30px; height: 30px; stroke: #111827; stroke-width: 1.6; }
 .fight .top { fill: #EF4444; }
 .fight .bottom { fill: #FFFFFF; }
 .fight .band { stroke-width: 2.4; }
 .fight .button { fill: #FFFFFF; stroke-width: 1.8; }
-.fight span { width: 40px; overflow-wrap: normal; }
-.fight:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
 
 /* The column never runs off a short screen: it tightens, then wraps into a
    second column to the left */
@@ -378,12 +361,8 @@
 
 /* ---------- Motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .fight { animation: call 2.8s ease-in-out infinite; transition: transform 250ms var(--spring); }
-  @keyframes call { 50% { box-shadow: 0 6px 20px var(--shadow-color), 0 0 20px 3px rgb(239 68 68 / .55); } }
   .fight svg { transition: transform 450ms var(--spring); }
-  .fight:hover { transform: translateY(-2px) scale(1.07); }
-  .fight:hover svg { transform: rotate(360deg) scale(1.08); }
-  .fight:active { transform: scale(.93); transition-duration: 80ms; }
+  .fight:hover svg { transform: rotate(360deg); }
 
   .game .big, .game .plain, .game .back, .move, .swap, .aim, .go { transition: transform 200ms var(--spring); }
   .game .big:hover:enabled, .move:hover:enabled, .swap:hover:enabled, .aim:hover, .go:hover:enabled { transform: translateY(-2px); }

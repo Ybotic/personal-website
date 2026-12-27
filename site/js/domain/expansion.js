@@ -112,7 +112,7 @@ class Stage {
   elements() {
     return [
       [...document.querySelectorAll('.grid > .tile')],
-      [...document.querySelectorAll('.widgets > .fab:not(.domain-orb), .widget > summary, .widget[open] > .card, .team, .fight')],
+      [...document.querySelectorAll('.widgets > .fab:not(.domain-orb), .widget > summary, .widget[open] > .card, .team')],
     ];
   }
 
