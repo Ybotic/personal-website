@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/animations.css">
   <link rel="stylesheet" href="css/domain.css">
+  <link rel="stylesheet" href="css/battle.css">
 
   <!-- Set the theme before the page paints so it never flashes the wrong one.
        Light is the default; a visitor's own choice from the toggle wins. -->
@@ -25,6 +26,7 @@
   </script>
   <script src="js/main.js" defer></script>
   <script type="module" src="js/domain.js"></script>
+  <script type="module" src="js/battle.js"></script>
 </head>
 <body>
   <div class="widgets">
@@ -140,6 +142,17 @@
         </li>
       </ul>
     </details>
+
+    <!-- Opens the battle game (js/battle/), which uses the six Pokémon listed above -->
+    <button class="fight" id="fight" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="top" d="M2 12a10 10 0 0 1 20 0z"/>
+        <path class="bottom" d="M2 12a10 10 0 0 0 20 0z"/>
+        <path class="band" d="M2 12h20"/>
+        <circle class="button" cx="12" cy="12" r="3.2"/>
+      </svg>
+      <span>FIGHT MY TEAM</span>
+    </button>
 
     <!-- Domain Expansion: shatters the whole page into space, then rebuilds it (js/domain/).
          Its sound is synthesised. To play your own clip when it opens, set
