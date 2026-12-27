@@ -128,6 +128,7 @@ class Game {
     }
     this.arena?.destroy();
     await this.wipe(() => { this.root.classList.remove('open'); this.screen.innerHTML = ''; });
+    await this.opened;
   }
 
   close() {
@@ -169,7 +170,8 @@ class Game {
     const open = { duration: 520, easing: 'cubic-bezier(.6, 0, .2, 1)', fill: 'forwards' };
     knob.animate([{ transform: 'none' }, { transform: 'scale(1.3)', offset: 0.3 }, { transform: 'scale(0)' }], open);
     top.animate([{ transform: 'none' }, { transform: 'translateY(-101%)' }], open);
-    bottom.animate([{ transform: 'none' }, { transform: 'translateY(101%)' }], open).finished.then(() => el.classList.remove('on'));
+    // The new screen is usable while the ball opens; leaving the game waits for this
+    this.opened = bottom.animate([{ transform: 'none' }, { transform: 'translateY(101%)' }], open).finished.then(() => el.classList.remove('on'));
   }
 
   recordLine() {
