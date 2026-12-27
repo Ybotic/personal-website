@@ -2,40 +2,24 @@
 // passes choices in and turns the simulator's log into events for the screen.
 // No damage, accuracy or effect is ever worked out here.
 
-import {
-  Battle, Dex, TeamGenerators, Generations, Tracker, Protocol, LogFormatter, toID,
-} from '../../vendor/showdown.min.js';
+import { Battle, Generations, Tracker, Protocol, LogFormatter, toID } from '../../vendor/showdown.min.js';
+import { BATTLE_FORMAT, dex, setProblems, teamProblems } from './format/legality.js';
+import { RULESET } from './format/ruleset.js';
 import { SETS } from './roster.js';
+import { buildOpponent } from './opponents.js';
+import { META } from './format/meta.js';
 import { decide, prepareMove, revive, snapshot } from './ai.js';
 
-const FORMAT = 'gen9fightmyteam';
-Dex.formats.extend([
-  { section: 'Portfolio' },
-  { name: '[Gen 9] Fight My Team', mod: 'gen9', gameType: 'doubles', ruleset: ['Max Team Size = 4', 'HP Percentage Mod', 'Terastal Clause'] },
-]);
-const generations = new Generations(Dex, (d) => d.exists);
-const EVEN = (n) => ({ hp: n, atk: n, def: n, spa: n, spd: n, spe: n });
-// Their gimmicks hide who is really on the field, which this interface can't show
-const SKIP = new Set(['ditto', 'zoroark', 'zoroarkhisui', 'tatsugiri', 'dondozo', 'mimikyu']);
-
+const generations = new Generations(dex, (d) => d.exists);
 const randomSeed = () => [...crypto.getRandomValues(new Uint16Array(4))];
-const generator = () => TeamGenerators.getTeamGenerator('gen9randomdoublesbattle', randomSeed());
 
-/* ---------- Teams ---------- */
-
-function setFor(name) {
-  const set = SETS[name];
-  if (set) return { name: set.species, gender: '', shiny: false, nature: 'Serious', evs: EVEN(85), ivs: EVEN(31), ...set };
-  const species = Dex.species.get(name);
-  if (!species.exists) throw new Error(`Unknown Pokémon in the sidebar: ${name}`);
-  return generator().randomSet(species, {}, false, true);
-}
+/* ---------- Your roster ---------- */
 
 const moveInfo = (id) => {
-  const m = Dex.moves.get(id);
+  const m = dex.moves.get(id);
   return {
     id: m.id, name: m.name, type: m.type, category: m.category, power: m.basePower, accuracy: m.accuracy === true ? null : m.accuracy,
-    pp: Math.floor(m.pp * 1.6), target: m.target, priority: m.priority, text: m.shortDesc,
+    pp: m.noPPBoosts ? m.pp : (m.pp / 5 + 1) * 4, target: m.target, priority: m.priority, text: m.shortDesc,
     // How it looks on screen
     contact: !!m.flags.contact, sound: !!m.flags.sound, powder: !!m.flags.powder, heals: !!m.flags.heal, guards: !!m.stallingMove, field: !!(m.weather || m.terrain || m.pseudoWeather || m.sideCondition),
   };
@@ -43,54 +27,48 @@ const moveInfo = (id) => {
 
 // Everything the selection screen shows, with stats worked out by the simulator
 export function describe(name) {
-  const set = setFor(name);
-  const battle = new Battle({ formatid: FORMAT, p1: { name: 'a', team: [set, set] }, p2: { name: 'b', team: [set, set] } });
-  const pokemon = battle.p1.pokemon[0];
-  const stats = { hp: pokemon.maxhp, ...pokemon.storedStats };
-  const mega = Dex.items.get(set.item).megaStone?.[pokemon.species.name];
-  const form = mega ? Dex.species.get(mega) : pokemon.species;
-  if (mega) {
-    const { hp, ...rest } = battle.spreadModify(form.baseStats, set);
-    Object.assign(stats, rest);
-  }
-  const ability = Dex.abilities.get(mega ? form.abilities[0] : set.ability);
-  const item = Dex.items.get(set.item);
+  const set = SETS[name];
+  if (!set) return { name, problems: [`There is no battle set for ${name} yet.`], unknown: true };
+  const problems = setProblems(set);
+  const species = dex.species.get(set.species);
+  const mega = dex.items.get(set.item).megaStone?.[species.name] ?? null;
+  const form = mega ? dex.species.get(mega) : species;
+  const battle = new Battle({ formatid: BATTLE_FORMAT, p1: { name: 'a', team: [set, set] }, p2: { name: 'b', team: [set, set] } });
+  const stats = battle.spreadModify(form.baseStats, set);
+  const ability = dex.abilities.get(mega ? form.abilities[0] : set.ability);
+  const item = dex.items.get(set.item);
   return {
-    name, set, stats, level: set.level, types: form.types, species: pokemon.species.name, mega: mega ?? null, sprite: spriteId(form),
+    name, problems, stats, level: set.level, types: form.types, species: species.name, mega, sprite: form.id, note: set.note ?? null,
+    nature: set.nature, points: set.evs,
     ability: { name: ability.name, text: ability.shortDesc }, item: { name: item.name, text: item.shortDesc },
     moves: set.moves.map(moveInfo),
   };
 }
 
-// Four Pokémon from Showdown's random doubles sets, chosen as a team:
-// varied types, both kinds of attacker, and no one from last time
-export function randomOpponent(avoid = []) {
-  const skip = new Set([...avoid.map(toID), ...Object.values(SETS).map((s) => toID(s.species))]);
-  let best = null;
-  for (let tries = 0; tries < 12; tries++) {
-    const pool = generator().getTeam().filter((s) => {
-      const species = Dex.species.get(s.species);
-      return !SKIP.has(species.id) && !SKIP.has(toID(species.baseSpecies)) && !skip.has(species.id);
-    });
-    for (let a = 0; a + 4 <= pool.length; a++) {
-      const team = pool.slice(a, a + 4);
-      const types = team.flatMap((s) => Dex.species.get(s.species).types);
-      const moves = team.map((s) => s.moves.map((m) => Dex.moves.get(m)));
-      const kinds = moves.map((list) => {
-        const physical = list.filter((m) => m.category === 'Physical').length;
-        const special = list.filter((m) => m.category === 'Special').length;
-        return physical >= special ? 'physical' : 'special';
-      });
-      const attackTypes = new Set(moves.flat().filter((m) => m.category !== 'Status').map((m) => m.type));
-      let value = new Set(types).size * 3 - (types.length - new Set(types).size) * 4 + attackTypes.size;
-      if (new Set(kinds).size === 2) value += 6;
-      if (moves.filter((list) => list.some((m) => m.category === 'Status')).length >= 2) value += 4;
-      if (moves.some((list) => list.every((m) => m.category === 'Status'))) value -= 20;
-      value += new Set(team.map((s) => s.ability)).size + Math.random() * 6;
-      if (!best || value > best.value) best = { team, value };
-    }
+// Legal stand-ins, offered only if you ask for them (see app.js): the most used
+// Pokémon in the format that aren't already on the roster
+export function alternatives(names, count = 6) {
+  const have = new Set(names.map((n) => dex.species.get(SETS[n]?.species ?? n).num));
+  const out = [];
+  for (const [id, data] of Object.entries(META)) {
+    const species = dex.species.get(data.bring);
+    if (have.has(species.num) || dex.species.get(id).isMega || SETS[species.name]) continue;
+    have.add(species.num);
+    const first = (table) => Object.keys(table)[0];
+    const [nature, points] = first(data.spreads).split(':');
+    const [hp, atk, def, spa, spd, spe] = points.split('/').map(Number);
+    const used = new Set(Object.values(SETS).map((s) => toID(s.item)).concat(out.map((n) => toID(SETS[n].item))));
+    const item = Object.keys(data.items).find((i) => !used.has(i) && !dex.items.get(i).megaStone);
+    if (!item) continue;
+    SETS[species.name] = {
+      name: species.baseSpecies, species: species.name, item: dex.items.get(item).name, ability: dex.abilities.get(first(data.abilities)).name, nature,
+      moves: Object.keys(data.moves).slice(0, RULESET.moves).map((m) => dex.moves.get(m).name), level: RULESET.level, gender: species.gender || '', shiny: false,
+      evs: { hp, atk, def, spa, spd, spe }, ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+    };
+    if (setProblems(SETS[species.name]).length) delete SETS[species.name]; else out.push(species.name);
+    if (out.length === count) break;
   }
-  return best.team;
+  return out;
 }
 
 /* ---------- Match ---------- */
@@ -100,12 +78,15 @@ export class Match {
   constructor({ names, difficulty, opponent, avoid, random = Math.random }) {
     this.difficulty = difficulty;
     this.random = random;
-    this.foeTeam = randomOpponent(avoid);
+    const mine = names.map((n) => SETS[n]);
+    const problems = teamProblems(mine);
+    if (problems.length) throw new Error(problems[0]);
+    this.foeTeam = buildOpponent(avoid, random);
     this.battle = new Battle({
-      formatid: FORMAT,
+      formatid: BATTLE_FORMAT,
       seed: randomSeed(),
-      p1: { name: 'You', team: names.map(setFor) },
-      p2: { name: opponent, team: this.foeTeam },
+      p1: { name: 'You', team: mine },
+      p2: { name: opponent, team: this.foeTeam.map(({ form, ...set }) => set) },
     });
     this.tracker = new Tracker(generations);
     this.formatter = new LogFormatter('p1', this.tracker);
@@ -113,7 +94,10 @@ export class Match {
   }
 
   // For loading images early; the screen never shows these before they appear
-  foeSprites() { return this.foeTeam.map((s) => spriteId(Dex.species.get(s.species))); }
+  foeSprites() { return this.foeTeam.flatMap((s) => [dex.species.get(s.species).id, s.form]); }
+
+  // For the battle history
+  foes() { return this.foeTeam.map((s) => ({ id: s.form, name: dex.species.get(s.form).name })); }
 
   // Your choice, in Showdown's notation. Returns an error message, or null.
   choose(choice) {
@@ -171,11 +155,11 @@ export class Match {
   // What you can do now, with the hints the games show
   request() {
     const { battle } = this;
-    if (battle.ended) return { ended: true, won: battle.winner === 'You', tie: !battle.winner, turn: battle.turn, foes: this.foeTeam.map((s) => s.species) };
+    if (battle.ended) return { ended: true, won: battle.winner === 'You', tie: !battle.winner, turn: battle.turn };
     const side = battle.p1;
     const raw = side.activeRequest;
     const team = side.pokemon.map((p, i) => ({
-      index: i, name: p.name, species: p.species.name, sprite: spriteId(p.species), level: p.level, hp: p.hp, maxhp: p.maxhp, status: p.status,
+      index: i, name: p.name, species: p.species.name, sprite: p.species.id, item: p.item ? dex.items.get(p.item).name : null, level: p.level, hp: p.hp, maxhp: p.maxhp, status: p.status,
       fainted: p.fainted, active: p.isActive, types: p.getTypes(), moves: p.moveSlots.map((m) => moveInfo(m.id)),
     }));
     if (raw.wait) return { wait: true, team };
@@ -194,7 +178,7 @@ export class Match {
             try {
               const move = prepareMove(copy, me, target, m.id);
               info.type = move.type;
-              if (!Dex.getImmunity(move, target)) return 0;
+              if (!dex.getImmunity(move, target)) return 0;
               return 2 ** Math.max(-6, Math.min(6, target.runEffectiveness(move)));
             } catch { return null; }
           };
@@ -211,11 +195,6 @@ export class Match {
 const clean = (text) => text.replace(/\|\|[^|]*\|\|([^|]*)\|\|/g, '$1').replace(/\*\*|\|\|/g, '').replace(/^\[(.*)\]$/gm, '$1').replace(/\n+/g, '\n').trim();
 
 function speciesInfo(details) {
-  const species = Dex.species.get(details.split(',')[0]);
-  return { name: species.name, base: species.baseSpecies, id: spriteId(species), types: species.types, height: species.heightm };
-}
-
-// Showdown names sprite files "base-forme"
-export function spriteId(species) {
-  return toID(species.baseSpecies) + (species.forme ? `-${toID(species.forme)}` : '');
+  const species = dex.species.get(details.split(',')[0]);
+  return { name: species.name, base: species.baseSpecies, id: species.id, types: species.types, height: species.heightm };
 }

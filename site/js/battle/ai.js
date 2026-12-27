@@ -7,7 +7,7 @@
 //
 // It never sees the actions you have chosen, only the state of the field.
 
-import { Dex, State } from '../../vendor/showdown.min.js';
+import { State } from '../../vendor/showdown.min.js';
 
 const ABSORBS = {
   voltabsorb: 'Electric', lightningrod: 'Electric', motordrive: 'Electric', waterabsorb: 'Water', stormdrain: 'Water',
