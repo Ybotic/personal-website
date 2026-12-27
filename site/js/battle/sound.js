@@ -83,10 +83,64 @@ export const play = {
   lose: () => [440, 415, 392, 330, 262].forEach((f, i) => tone('triangle', f, f * 0.98, 0.5, 0.3, i * 0.28)),
 };
 
-export function cry(id, rate = 1) {
+// Cries are filed by species: regional and other forms share one
+export function cry({ id, base = id }, rate = 1) {
   if (muted) return;
-  const audio = new Audio(`https://play.pokemonshowdown.com/audio/cries/${id.replace(/-mega.*/, '-mega')}.mp3`);
-  audio.volume = 0.22;
+  const key = (/mega[xyz]?$/.test(id) ? id.replace(/mega([xyz]?)$/, '-mega$1') : base.toLowerCase().replace(/[^a-z0-9]/g, ''));
+  const audio = new Audio(`https://play.pokemonshowdown.com/audio/cries/${key}.mp3`);
+  audio.volume = 0.2;
   audio.playbackRate = rate;
   audio.play().catch(() => {}); // a missing cry is not worth interrupting for
+}
+
+/* ---------- The crowd ---------- */
+
+let murmur = null;
+
+// A low hum of voices for as long as the arena is open
+export function ambience(on) {
+  if (!ctx) return;
+  if (!on) {
+    murmur?.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+    const old = murmur?.source;
+    murmur = null;
+    setTimeout(() => old?.stop(), 1500);
+    return;
+  }
+  if (murmur) return;
+  const buffer = ctx.createBuffer(2, ctx.sampleRate * 6, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buffer.getChannelData(c);
+    let low = 0;
+    for (let i = 0; i < d.length; i++) {
+      low += (Math.random() * 2 - 1 - low) * 0.06;
+      // Many slow swells make it sound like voices, not wind; whole cycles loop cleanly
+      const t = i / d.length * Math.PI * 2;
+      d[i] = low * (0.62 + 0.16 * Math.sin(t * 5 + c) + 0.12 * Math.sin(t * 13 + 2) + 0.1 * Math.sin(t * 29 + c * 2));
+    }
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 520;
+  filter.Q.value = 0.5;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  gain.gain.setTargetAtTime(0.4, ctx.currentTime, 1.2);
+  source.connect(filter).connect(gain).connect(out);
+  source.start();
+  murmur = { source, gain, filter };
+}
+
+// The crowd reacts: amount 0..1
+export function roar(amount) {
+  if (!murmur || muted) return;
+  const t = ctx.currentTime;
+  murmur.gain.gain.cancelScheduledValues(t);
+  murmur.gain.gain.setTargetAtTime(0.4 + amount * 1.7, t, 0.08);
+  murmur.gain.gain.setTargetAtTime(0.4, t + 0.35 + amount * 0.6, 0.6);
+  murmur.filter.frequency.setTargetAtTime(520 + amount * 620, t, 0.1);
+  murmur.filter.frequency.setTargetAtTime(520, t + 0.5, 0.7);
 }

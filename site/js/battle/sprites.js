@@ -1,33 +1,33 @@
-// Sprites. Your six are kept on this site; anyone else's come from Pokémon
-// Showdown, animated if possible and as a still if not.
+// Where each Pokémon's animated sprite lives. Your six and the newest Mega
+// Evolutions are on this site; the rest come from the PokeAPI collection,
+// from a host that lets WebGL use them (format/art.js).
 
-const HOST = 'https://play.pokemonshowdown.com/sprites';
-const FRONT = new Set(['gengar', 'gengar-mega', 'archaludon', 'vivillon', 'incineroar', 'rillaboom', 'politoed']);
+import { ART } from './format/art.js';
 
-export const still = ({ id }) => `${HOST}/gen5/${id}.png`;
+const REPO = 'sprites@master/sprites/pokemon/other';
+const CDN = `https://cdn.jsdelivr.net/gh/PokeAPI/${REPO}`;
+const SPARE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other';
 
-export function spriteFor(species, back, calm) {
-  const { id } = species;
-  if (calm) return `${HOST}/${back ? 'gen5-back' : 'gen5'}/${id}.png`;
-  if (back && FRONT.has(id)) return `assets/pokemon/back/${id}.gif`;
-  if (!back && id === 'gengar') return 'assets/pokemon/gengar.gif';
-  return `${HOST}/${back ? 'ani-back' : 'ani'}/${id}.gif`;
+const MINE = {
+  gengar: ['gengar', 'gengar'], gengarmega: ['gengar-mega', 'gengar-mega'], archaludon: ['archaludon', 'archaludon'], vivillon: ['vivillon', 'vivillon'],
+  vivillonfancy: ['vivillon-fancy', 'vivillon-fancy'], incineroar: ['incineroar', 'incineroar'], rillaboom: ['rillaboom', 'rillaboom'], politoed: ['politoed', 'politoed'],
+};
+
+// Every place worth trying, best first
+export function spriteUrls(id, back = false) {
+  if (MINE[id]) return [`assets/pokemon/${back ? 'back/' : ''}${MINE[id][+back]}.gif`];
+  const n = ART[id] ?? ART[id.replace(/mega[xyz]?$/, '')];
+  if (n === 'own') return [`assets/pokemon/opponents/${id}.gif`];
+  if (String(n).startsWith('still-')) return [CDN, SPARE].map((host) => `${host}/home/${n.slice(6)}.png`);
+  const side = back ? 'back/' : '';
+  return [`${CDN}/showdown/${side}${n}.gif`, `${SPARE}/showdown/${side}${n}.gif`, `${CDN}/home/${String(n).split('-')[0]}.png`];
 }
 
-export function onSpriteError(img, species, back) {
-  const next = [`${HOST}/${back ? 'gen5-back' : 'gen5'}/${species.id}.png`, `${HOST}/${back ? 'gen5-back' : 'gen5'}/0.png`]
-    .find((url) => !img.dataset.tried?.includes(url));
-  if (!next) return;
-  img.dataset.tried = `${img.dataset.tried ?? ''} ${next}`;
-  img.src = next;
-}
+// A single picture, for small icons
+export const icon = (id) => spriteUrls(id)[0];
 
 // Fetch ahead of time, but never hold the battle up for long
-export function preload(list) {
-  const load = (url) => new Promise((resolve) => {
-    const img = new Image();
-    img.onload = img.onerror = resolve;
-    img.src = url;
-  });
-  return Promise.race([Promise.all(list.map(load)), new Promise((r) => { setTimeout(r, 5000); })]);
+export function preload(ids) {
+  const load = ([id, back]) => fetch(spriteUrls(id, back)[0]).then((r) => r.arrayBuffer()).catch(() => {});
+  return Promise.race([Promise.all(ids.map(load)), new Promise((r) => { setTimeout(r, 6000); })]);
 }
