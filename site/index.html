@@ -12,6 +12,7 @@
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/domain.css">
 
   <!-- Set the theme before the page paints so it never flashes the wrong one.
        Light is the default; a visitor's own choice from the toggle wins. -->
@@ -23,6 +24,7 @@
     })();
   </script>
   <script src="js/main.js" defer></script>
+  <script type="module" src="js/domain.js"></script>
 </head>
 <body>
   <div class="widgets">
@@ -138,6 +140,14 @@
         </li>
       </ul>
     </details>
+
+    <!-- Domain Expansion: shatters the whole page into space, then rebuilds it (js/domain/).
+         Its sound is synthesised. To play your own clip when it opens, set
+         data-audio="assets/your-clip.mp3" on the button. -->
+    <button class="fab domain-orb" id="domain" type="button" aria-label="Domain Expansion: Infinity" hidden>
+      <span class="halo"></span><span class="core"></span><span class="disk"></span>
+      <span class="name" aria-hidden="true">DOMAIN EXPANSION: <b>INFINITY</b></span>
+    </button>
   </div>
 
   <main class="grid">

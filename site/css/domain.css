@@ -1,0 +1,215 @@
+/* ---------- Domain Expansion: Infinity ----------
+   The button in the widget column, and the text laid over the WebGL scene.
+   The scene itself is drawn by js/domain/. */
+
+/* ---------- Button: a small black hole ---------- */
+.domain-orb {
+  position: relative;
+  border-color: rgb(129 140 248 / .55);
+  background: radial-gradient(circle at 50% 50%, #1B1464 0%, #0B0A2A 55%, #04030F 100%);
+  box-shadow: 0 6px 20px var(--shadow-color), 0 0 16px rgb(99 102 241 / .45);
+}
+.domain-orb[hidden] { display: none; }
+.domain-orb .halo, .domain-orb .disk, .domain-orb .core {
+  grid-area: 1 / 1;
+  border-radius: 50%;
+}
+.domain-orb .halo {
+  width: 38px;
+  height: 38px;
+  background: conic-gradient(from 0deg, transparent, #6366F1 22%, #67E8F9 34%, transparent 52%, #A855F7 76%, transparent);
+  -webkit-mask: radial-gradient(circle, transparent 11px, #000 13px, transparent 19px);
+  mask: radial-gradient(circle, transparent 11px, #000 13px, transparent 19px);
+}
+.domain-orb .core {
+  width: 17px;
+  height: 17px;
+  background: #000;
+  box-shadow: 0 0 0 1.5px #E0F2FE, 0 0 9px 2px #60A5FA;
+}
+.domain-orb .disk {
+  width: 42px;
+  height: 11px;
+  background: radial-gradient(closest-side, transparent 38%, #E0F2FE 44%, #60A5FA 62%, rgb(168 85 247 / .75) 80%, transparent);
+  clip-path: inset(46% 0 0 0); /* the half in front of the hole */
+  transform: rotate(-16deg);
+}
+.domain-orb .name {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 14px);
+  translate: 0 -50%;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #0B0A2A;
+  color: #E0E7FF;
+  font: 700 12px/1.2 var(--font-display);
+  letter-spacing: .12em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.domain-orb .name b { color: #7DD3FC; }
+.domain-orb:hover .name, .domain-orb:focus-visible .name { opacity: 1; }
+
+/* ---------- Stage ---------- */
+/* Hide the page's scrollbar without changing its width */
+.in-domain { scrollbar-color: transparent transparent; }
+
+.domain {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  color: #EEF2FF;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 120ms linear;
+}
+.domain.on { opacity: 1; }
+.domain.off { opacity: 0; transition-duration: 350ms; }
+.domain.calm { transition-duration: 800ms; }
+.domain canvas { display: block; width: 100%; height: 100%; }
+
+.domain-bar {
+  position: absolute;
+  inset-inline: 0;
+  height: 9vh;
+  background: #000;
+  pointer-events: none;
+  transition: transform 900ms cubic-bezier(.7, 0, .15, 1);
+}
+.domain-bar.top { top: 0; transform: translateY(-101%); }
+.domain-bar.bottom { bottom: 0; transform: translateY(101%); }
+.domain.bars .domain-bar { transform: none; }
+
+/* 領域展開, slammed in one stroke at a time */
+.domain-cast, .domain-title { position: absolute; pointer-events: none; }
+.domain-cast, .domain-title .kanji { font-family: 'Yuji Boku', 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif; }
+.domain-cast {
+  inset: auto 0 10.5vh;
+  display: flex;
+  justify-content: center;
+  gap: min(5vw, 80px);
+  font-size: min(17vw, 24vh);
+  line-height: 1;
+}
+.domain-cast b {
+  font-weight: 400;
+  opacity: 0;
+  will-change: transform, opacity; /* paint the glow once, then only move it */
+  text-shadow: 0 0 .06em #FFF, 0 0 .22em #3B82F6, 0 0 .6em #6D28D9;
+}
+.domain-cast b.on { opacity: 1; animation: slam 320ms cubic-bezier(.1, .9, .2, 1); }
+.domain-cast.gone { opacity: 0; scale: 1.25; transition: 160ms ease-in; }
+@keyframes slam {
+  from { opacity: 0; transform: scale(3.4) rotate(-7deg); }
+  45% { opacity: 1; transform: scale(.94); }
+}
+
+/* 無量空処, on arrival */
+.domain-title {
+  inset: auto 0 13vh;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.titled .domain-title { opacity: 1; transition-duration: 300ms; }
+.domain-title .kanji {
+  display: flex;
+  gap: .3em;
+  font-size: min(13vw, 13vh);
+  line-height: 1;
+  text-shadow: 0 0 .1em rgb(255 255 255 / .8), 0 0 .4em #3B82F6, 0 0 .9em #7C3AED;
+}
+.domain-title .kanji b { font-weight: 400; will-change: transform, opacity; }
+.titled .kanji b { animation: surface 1.5s cubic-bezier(.1, .8, .2, 1) backwards; }
+.titled .kanji b:nth-child(2) { animation-delay: 110ms; }
+.titled .kanji b:nth-child(3) { animation-delay: 220ms; }
+.titled .kanji b:nth-child(4) { animation-delay: 330ms; }
+@keyframes surface { from { opacity: 0; transform: translateY(.3em) scale(1.5); } }
+.domain-title .line {
+  width: min(560px, 76vw);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #BFDBFE, transparent);
+}
+.titled .line { animation: draw 1.4s 300ms cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes draw { from { transform: scaleX(0); } }
+.domain-title .latin {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 .9em;
+  padding-left: .42em; /* balances the letter-spacing after the last letter */
+  font: 500 clamp(12px, 1.5vw, 19px)/1.5 var(--font-display);
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  text-shadow: 0 0 14px #1E1B4B;
+}
+.titled .latin { animation: spread 1.8s 350ms cubic-bezier(.1, .8, .2, 1) backwards; }
+@keyframes spread { from { opacity: 0; letter-spacing: 1.1em; } }
+.domain-title strong { color: #7DD3FC; }
+
+/* Controls */
+.domain-hud {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 9vh;
+  padding: 10px clamp(16px, 2.8vw, 40px) max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  font: 500 14px var(--font-body);
+}
+.domain-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 0;
+  color: #C7D2FE;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.hud .domain-hint { opacity: 1; }
+.domain-hint span { display: inline-flex; align-items: center; gap: 8px; }
+.domain-hint i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px 1px var(--c); }
+.domain-hint .blue { --c: #3B82F6; }
+.domain-hint .red { --c: #F43F5E; }
+.domain-hint .purple { --c: #A855F7; }
+.domain-buttons { display: flex; gap: 10px; margin-left: auto; transition: opacity 300ms ease; }
+.leaving .domain-buttons { opacity: 0; pointer-events: none; }
+.domain-buttons button {
+  padding: 9px 16px;
+  border: 1px solid rgb(165 180 252 / .4);
+  border-radius: 12px;
+  background: rgb(11 10 42 / .72);
+  color: inherit;
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+}
+.domain-buttons button:hover { background: #312E81; }
+.domain-buttons button:focus-visible { outline: 3px solid #A5B4FC; outline-offset: 3px; }
+.domain-buttons kbd { margin-left: 6px; color: #A5B4FC; font: inherit; }
+@media (pointer: coarse) { .domain-buttons kbd { display: none; } }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .domain-orb .halo { animation: spin 5s linear infinite; }
+  .domain-orb:hover .halo { animation-duration: 1.1s; }
+  .domain-orb .core { transition: transform 300ms var(--spring); }
+  .domain-orb:hover .core { transform: scale(1.18); }
+  .domain-orb:hover { box-shadow: 0 10px 28px rgb(0 0 0 / .22), 0 0 30px 4px rgb(99 102 241 / .75); }
+  .domain-orb .name { transform: translateX(6px); transition: transform 220ms var(--spring), opacity var(--dur) var(--ease); }
+  .domain-orb:hover .name, .domain-orb:focus-visible .name { transform: none; }
+  .domain-orb.casting .halo { animation-duration: .4s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .domain *, .domain { animation: none !important; }
+}
