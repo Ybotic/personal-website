@@ -155,6 +155,7 @@ class Game {
       stage.onSlow = async () => {
         if (this.stage !== stage || !this.screen.classList.contains('lobby')) return;
         stage.onSlow = null;
+        stage.onLost = null; // destroy() gives up the context on purpose
         const light = await flat();
         this.stage = light;
         this.placeSpots?.();
