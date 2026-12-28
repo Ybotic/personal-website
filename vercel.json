@@ -5,6 +5,7 @@
   "outputDirectory": "site",
   "rewrites": [
     { "source": "/trials", "destination": "https://trials-site.vercel.app/trials" },
+    { "source": "/trials/", "destination": "https://trials-site.vercel.app/trials" },
     { "source": "/trials/:path*", "destination": "https://trials-site.vercel.app/trials/:path*" }
   ]
 }
