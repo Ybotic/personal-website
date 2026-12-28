@@ -85,12 +85,30 @@ export const play = {
 
 // Cries are filed by species: regional and other forms share one
 export function cry({ id, base = id }, rate = 1) {
-  if (muted) return;
+  if (muted) return null;
   const key = (/mega[xyz]?$/.test(id) ? id.replace(/mega([xyz]?)$/, '-mega$1') : base.toLowerCase().replace(/[^a-z0-9]/g, ''));
   const audio = new Audio(`https://play.pokemonshowdown.com/audio/cries/${key}.mp3`);
   audio.volume = 0.2;
   audio.playbackRate = rate;
   audio.play().catch(() => {}); // a missing cry is not worth interrupting for
+  return audio;
+}
+
+// The cry of whoever the pointer rests on: only one at a time, and none for
+// those it merely passes over. Without a species, drops a cry yet to start.
+let resting = 0;
+let voice = null;
+export function peek(species) {
+  clearTimeout(resting);
+  if (!species) return;
+  resting = setTimeout(() => {
+    const old = voice;
+    const fade = old && setInterval(() => {
+      if (old.volume > 0.03) old.volume -= 0.03;
+      else { old.pause(); clearInterval(fade); }
+    }, 12);
+    voice = cry(species);
+  }, 140);
 }
 
 /* ---------- The crowd ---------- */

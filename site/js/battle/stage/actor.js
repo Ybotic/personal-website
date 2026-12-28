@@ -47,13 +47,15 @@ const fragmentShader = /* glsl */`
   varying vec3 vW;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
-  float a(vec2 o) { return textureLod(uMap, vUv + o * uTexel, 3.6).a; }
+  vec2 cell; // middle of this sprite pixel, so shading steps pixel by pixel too
+  float a(vec2 o) { return textureLod(uMap, cell + o * uTexel, 3.6).a; }
   void main() {
-    // A small blur, then a firm edge: rounds off the pixel staircase
-    vec2 e = uTexel * .95;
-    vec4 t = textureLod(uMap, vUv, 0.) * .28
-      + (textureLod(uMap, vUv + vec2(e.x, 0.), 0.) + textureLod(uMap, vUv - vec2(e.x, 0.), 0.) + textureLod(uMap, vUv + vec2(0., e.y), 0.) + textureLod(uMap, vUv - vec2(0., e.y), 0.)) * .12
-      + (textureLod(uMap, vUv + e, 0.) + textureLod(uMap, vUv - e, 0.) + textureLod(uMap, vUv + vec2(e.x, -e.y), 0.) + textureLod(uMap, vUv + vec2(-e.x, e.y), 0.)) * .06;
+    // Crisp square pixels, blended only across the hairline where two meet
+    // (each sprite pixel is 2x2 texels)
+    vec2 px = vUv / uTexel * .5;
+    cell = (floor(px) + .5) * 2. * uTexel;
+    vec2 seam = floor(px + .5);
+    vec4 t = textureLod(uMap, (seam + clamp((px - seam) / max(fwidth(px), .0001), -.5, .5)) * 2. * uTexel, 0.);
     float edge = max(fwidth(t.a) * .75, .08);
     float alpha = smoothstep(.5 - edge, .5 + edge, t.a);
     if (alpha < .02) discard;

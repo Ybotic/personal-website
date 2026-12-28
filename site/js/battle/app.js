@@ -86,7 +86,7 @@ class Game {
     root.className = 'game';
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', 'Challenge my team');
+    root.setAttribute('aria-label', 'Try out my team');
     root.innerHTML = '<div class="world-host"></div><div class="screen"></div><div class="wipe" aria-hidden="true"><i></i><i></i><b></b></div>';
     this.screen = root.querySelector('.screen');
   }
@@ -236,7 +236,7 @@ class Game {
       <button type="button" class="ghost leave" data-quit>← Portfolio</button>
       <div class="pitch">
         <p class="eyebrow">Your challenge begins here</p>
-        <h1>CHALLENGE MY TEAM</h1>
+        <h1>TRY OUT MY TEAM</h1>
         <p class="lead">Pick your squad. Let’s battle.</p>
       </div>
       <div class="hotspots">${sidebar().map((p, i) => `<button type="button" data-mon="${i}" tabindex="-1" aria-hidden="true"><span>${p.name}</span></button>`).join('')}</div>

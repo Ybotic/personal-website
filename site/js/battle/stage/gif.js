@@ -196,32 +196,19 @@ function crop({ width, height, frames }) {
   };
 }
 
-// Doubles a sprite's resolution, rounding off its pixel staircase (Scale2x).
-// `out` has room for (2w + 4) x (2h + 4) pixels: a clear border keeps edges soft.
+// Doubles a sprite's resolution, every pixel staying a crisp square.
+// `out` has room for (2w + 4) x (2h + 4) pixels: a clear border keeps the edges clean.
 export function enlarge(src, w, h, out) {
   const s = new Uint32Array(src.buffer, src.byteOffset, w * h);
   const W = w * 2 + 4;
   const H = h * 2 + 4;
   const o = new Uint32Array(out.buffer, out.byteOffset, W * H);
   o.fill(0);
-  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : s[y * w + x]);
   for (let y = 0; y < h; y++) {
     const row = (H - 3 - y * 2) * W + 2; // textures start at the bottom
     for (let x = 0; x < w; x++) {
-      const e = s[y * w + x];
-      const up = at(x, y - 1);
-      const left = at(x - 1, y);
-      const right = at(x + 1, y);
-      const down = at(x, y + 1);
       const i = row + x * 2;
-      if (up !== down && left !== right) {
-        o[i] = left === up ? left : e;
-        o[i + 1] = up === right ? right : e;
-        o[i - W] = left === down ? left : e;
-        o[i - W + 1] = down === right ? right : e;
-      } else {
-        o[i] = o[i + 1] = o[i - W] = o[i - W + 1] = e;
-      }
+      o[i] = o[i + 1] = o[i - W] = o[i - W + 1] = s[y * w + x];
     }
   }
 }

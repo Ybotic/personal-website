@@ -5,7 +5,7 @@ import * as T from '../../../vendor/three.min.js';
 import { Stage } from './stage.js';
 import { ease, clamp, rand } from './clock.js';
 import { V } from './shapes.js';
-import { play, cry } from '../sound.js';
+import { play, cry, peek } from '../sound.js';
 import { spriteUrls } from '../sprites.js';
 
 const slotOf = (s) => s[1] === '1';
@@ -206,9 +206,10 @@ export class LiveStage extends Stage {
   feature(index, species) {
     if (this.featured === index && this.name === 'roster') return;
     this.featured = index;
+    peek(null);
     // Someone from outside the team (the expanded roster) visits while looked at
     for (const slot of Object.keys(this.actors)) if (+slot[4] > 5 || slot.length > 5) { this.actors[slot].dispose(); delete this.actors[slot]; }
-    if (index > 5) this.put(`team${index}`, species, spriteUrls(species.id)).then((a) => { if (!a.gone) { a.reset(); a.show(true); cry(species); } }).catch(() => {});
+    if (index > 5) this.put(`team${index}`, species, spriteUrls(species.id)).then((a) => { if (!a.gone) { a.reset(); a.show(true); if (this.featured === index) peek(species); } }).catch(() => {});
     for (const [slot, a] of Object.entries(this.actors)) {
       if (!slot.startsWith('team') || a.slot === `team${index}` && index > 5) continue;
       const i = +slot[4];
@@ -216,7 +217,7 @@ export class LiveStage extends Stage {
       const from = a.home.clone();
       const far = Math.hypot(x - from.x, z - from.z);
       if (far < 0.05) continue;
-      if (i === index) cry(a.species);
+      if (i === index) peek(a.species);
       a.act(() => this.clock.tween(this.calm ? 0.001 : 0.5, (k, t) => {
         a.home.set(from.x + (x - from.x) * k, 0, from.z + (z - from.z) * k);
         a.offset.y = Math.sin(t * Math.PI) * Math.min(0.9, far * 0.13);
@@ -231,13 +232,14 @@ export class LiveStage extends Stage {
 
   // The team-mate under the pointer steps up
   hover(index) {
+    peek(null);
     Object.entries(this.actors).forEach(([slot, a]) => {
       const on = slot === `team${index}`;
       if (on === !!a.raised) return;
       a.raised = on;
       const from = a.scale;
       this.clock.tween(0.28, (k) => { a.scale = from + ((on ? 1.13 : 1) - from) * k; a.u.uAura.value.set('#8FA5FF').multiplyScalar((on ? k : 1 - k) * 0.5); }, ease.out);
-      if (on && !a.busy) { cry(a.species); a.act(() => this.clock.tween(0.42, (_, x) => { a.offset.y = Math.sin(x * Math.PI) * 0.4; a.squash = 1 + Math.sin(x * Math.PI * 2) * 0.06; }, ease.linear)); }
+      if (on && !a.busy) { peek(a.species); a.act(() => this.clock.tween(0.42, (_, x) => { a.offset.y = Math.sin(x * Math.PI) * 0.4; a.squash = 1 + Math.sin(x * Math.PI * 2) * 0.06; }, ease.linear)); }
     });
   }
 
