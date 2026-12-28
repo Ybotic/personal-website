@@ -1,4 +1,5 @@
-// Small synthesised effects, plus each Pokémon's cry from Pokémon Showdown.
+// Small synthesised effects, plus each Pokémon's cry and the battle music
+// from Pokémon Showdown.
 
 let ctx = null;
 let out = null;
@@ -10,6 +11,7 @@ export function setMuted(value) {
   muted = value;
   try { localStorage.setItem('fight-muted', value ? '1' : '0'); } catch {}
   if (out) out.gain.value = value ? 0 : 0.35;
+  if (theme) theme.muted = value;
 }
 
 // Browsers only allow sound after a click, so call this from one
@@ -102,13 +104,44 @@ export function peek(species) {
   clearTimeout(resting);
   if (!species) return;
   resting = setTimeout(() => {
-    const old = voice;
-    const fade = old && setInterval(() => {
-      if (old.volume > 0.03) old.volume -= 0.03;
-      else { old.pause(); clearInterval(fade); }
-    }, 12);
+    fadeOut(voice, 80);
     voice = cry(species);
   }, 140);
+}
+
+function fadeOut(audio, ms) {
+  if (!audio) return;
+  const step = audio.volume / 8;
+  const timer = setInterval(() => {
+    if (audio.volume > step) audio.volume -= step;
+    else { audio.pause(); clearInterval(timer); }
+  }, ms / 8);
+}
+
+/* ---------- Battle music ---------- */
+
+// File, then the seconds where its loop starts and ends
+const THEMES = [
+  ['hgss-kanto-trainer', 13.003, 94.656], // HeartGold & SoulSilver: Kanto trainer
+  ['dpp-rival', 13.888, 66.352],          // Diamond, Pearl & Platinum: rival
+  ['oras-trainer', 13.579, 91.548],       // Omega Ruby & Alpha Sapphire: trainer
+];
+let theme = null;
+let played = null;
+
+// A random theme for as long as the battle lasts, never the same twice in a row
+export function music(on) {
+  fadeOut(theme, 600);
+  theme = null;
+  if (!on) return;
+  const choices = THEMES.filter((t) => t !== played);
+  played = choices[Math.floor(Math.random() * choices.length)];
+  const [file, start, end] = played;
+  const audio = theme = new Audio(`https://play.pokemonshowdown.com/audio/${file}.mp3`);
+  audio.volume = 0.18;
+  audio.muted = muted;
+  audio.ontimeupdate = () => { if (audio.currentTime >= end) audio.currentTime -= end - start; };
+  audio.play().catch(() => {}); // the battle goes on without it
 }
 
 /* ---------- The crowd ---------- */

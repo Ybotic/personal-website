@@ -4,7 +4,7 @@
 
 import { Arena } from './arena.js';
 import { chip } from './types.js';
-import { play, wake, isMuted, setMuted, ambience, roar } from './sound.js';
+import { play, wake, isMuted, setMuted, ambience, music, roar } from './sound.js';
 import { preload, icon } from './sprites.js';
 import { read, save, results, remember, summary } from './progress.js';
 
@@ -113,6 +113,7 @@ class Game {
         next = await this.fight();
       }
     } catch (err) {
+      music(false);
       if (err !== QUIT) {
         console.error(err);
         this.screen.className = 'screen';
@@ -133,6 +134,7 @@ class Game {
 
   close() {
     ambience(false);
+    music(false);
     this.arena?.destroy();
     this.stage?.destroy();
     this.root.remove();
@@ -449,6 +451,7 @@ class Game {
     const mine = this.picked.map((n) => this.mons.find((m) => m.name === n));
     const starting = ask('start', { names: this.picked, difficulty: this.level, opponent: trainer.title, avoid: this.avoid });
     starting.catch(() => {}); // reported below, once awaited
+    music(true);
     const [first] = await Promise.all([starting, this.challenger(trainer, mine)]);
     this.avoid = first.foes.map((f) => f.id);
     await preload([...first.sprites.map((id) => [id, false]), ...mine.map((m) => [m.sprite, true])]);
@@ -505,6 +508,7 @@ class Game {
     const { stage, screen } = this;
     const { forfeit = false, tie = false } = result;
     const won = !!result.won;
+    music(false);
     arena.destroy();
     remember({
       result: won ? 'won' : tie ? 'tie' : 'lost', forfeit, turns: result.turn ?? 0, level: this.level, trainer: trainer.title,
