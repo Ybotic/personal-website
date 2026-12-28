@@ -113,7 +113,7 @@ function glide(before, { skip = null, stagger = 0 } = {}) {
   });
 }
 
-/* Not every order fits the grid: the hero is 2x2 and qcert is 2 wide, so
+/* Not every order fits the grid: the hero is 2x2 and some tiles are 2 wide, so
    some orders would leave holes. This replays the browser's "dense"
    grid packing and says whether an order fills the grid with no gaps. */
 function spanOf(tile) {
