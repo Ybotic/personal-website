@@ -88,7 +88,7 @@ const fragmentShader = /* glsl */`
       lit += uGlow * smoothstep(.09, 0., edgeAt) * 2.5;
     }
     if (uMirror > .5) {
-      float m = .2 * pow(1. - vH, 2.2) * alpha;
+      float m = .2 * pow(max(0., 1. - vH), 2.2) * alpha;
       gl_FragColor = vec4(lit * m, m);
     } else gl_FragColor = vec4(lit, alpha);
   }

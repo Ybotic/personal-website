@@ -450,9 +450,11 @@ export class Stadium {
         vertexShader: 'varying float vH; varying vec3 vN, vV; varying vec3 vW; void main() { vH = -position.y; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 v = viewMatrix * w; vN = normalize(normalMatrix * normal); vV = normalize(-v.xyz); gl_Position = projectionMatrix * v; }',
         fragmentShader: `varying float vH; varying vec3 vN, vV, vW; uniform vec3 uColor; uniform float uPower, uTime; ${NOISE}
           void main() {
+            // At the cone's rim vH can land just past 1, and the power of a negative
+            // number is undefined: some graphics cards draw it as a blazing white line
             float edge = pow(abs(dot(vN, vV)), 1.6);
             float dust = .65 + .7 * noise(vW.xy * .5 + vec2(uTime * .12, vW.z * .4));
-            gl_FragColor = vec4(uColor * uPower * edge * dust * pow(1. - vH, 1.4) * smoothstep(0., .04, vH), 1.);
+            gl_FragColor = vec4(uColor * uPower * edge * dust * pow(max(0., 1. - vH), 1.4) * smoothstep(0., .04, vH), 1.);
           }`,
       }));
       beam.position.copy(from);

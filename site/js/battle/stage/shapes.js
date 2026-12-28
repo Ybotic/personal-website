@@ -248,7 +248,7 @@ export class Shapes {
       ? new T.Mesh(this.geo.stone, this.solid({ color: L.main, roughness: 0.95, flatShading: true }))
       : new T.Mesh(this.geo.ball, this.shader(SHELL, /* glsl */`varying vec3 vN, vE, vP; uniform float t; uniform vec3 a, b;
           void main() {
-            float f = 1. - abs(dot(vN, vE));
+            float f = max(0., 1. - abs(dot(vN, vE)));
             float s = .5 + .5 * sin(vP.y * 7. + vP.x * 5. + t * 16. + sin(vP.z * 6. - t * 9.) * 2.);
             gl_FragColor = vec4(mix(a, b, clamp(pow(f, 1.4) + s * .35, 0., 1.)), 1. - pow(f, 6.));
           }`, { t: { value: 0 }, a: colour(dark ? '#07030F' : L.hot, dark ? 1 : 2.6), b: colour(L.main, 2.2) }));
@@ -275,7 +275,7 @@ export class Shapes {
 
   // A shell of light racing outward
   nova(at, hex, radius, seconds) {
-    const m = new T.Mesh(this.geo.ball, this.shader(SHELL, 'varying vec3 vN, vE; uniform vec3 c; uniform float a; void main() { gl_FragColor = vec4(c * pow(1. - abs(dot(vN, vE)), 3.) * a, 1.); }',
+    const m = new T.Mesh(this.geo.ball, this.shader(SHELL, 'varying vec3 vN, vE; uniform vec3 c; uniform float a; void main() { gl_FragColor = vec4(c * pow(max(0., 1. - abs(dot(vN, vE))), 3.) * a, 1.); }',
       { c: colour(hex, 1.6), a: { value: 1 } }, { blending: T.AdditiveBlending, side: T.DoubleSide }));
     m.position.copy(at);
     m.renderOrder = 7;
@@ -284,7 +284,7 @@ export class Shapes {
 
   // A sphere of darkness with a burning edge
   void(at, radius, deep, rim, seconds) {
-    const m = new T.Mesh(this.geo.ball, this.shader(SHELL, 'varying vec3 vN, vE; uniform vec3 d, r; uniform float a; void main() { float f = 1. - abs(dot(vN, vE)); gl_FragColor = vec4(mix(d, r, pow(f, 3.)), a * (.82 + .18 * f)); }',
+    const m = new T.Mesh(this.geo.ball, this.shader(SHELL, 'varying vec3 vN, vE; uniform vec3 d, r; uniform float a; void main() { float f = max(0., 1. - abs(dot(vN, vE))); gl_FragColor = vec4(mix(d, r, pow(f, 3.)), a * (.82 + .18 * f)); }',
       { a: { value: 1 }, d: colour(deep), r: colour(rim, 2.4) }));
     m.position.copy(at);
     m.renderOrder = 6;
@@ -422,7 +422,7 @@ export class Shapes {
     const m = new T.Mesh(this.geo.ball, this.shader(SHELL, /* glsl */`varying vec3 vN, vE, vP; uniform float t, a;
       float hexagon(vec2 q) { q = abs(q); return max(dot(q, vec2(.5, .8660254)), q.x); }
       void main() {
-        float f = pow(1. - abs(dot(vN, vE)), 2.2);
+        float f = pow(max(0., 1. - abs(dot(vN, vE))), 2.2);
         vec2 uv = vec2(atan(vP.x, vP.z) * 3.2, vP.y * 4.2);
         vec2 r = vec2(1., 1.7320508), h = r * .5;
         vec2 g1 = mod(uv, r) - h, g2 = mod(uv - h, r) - h;

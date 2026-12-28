@@ -63,7 +63,7 @@ const FINAL = /* glsl */`
       vec2 d = (vUv - w.xy) * sq;
       float r = length(d) + 1e-5;
       // A travelling ripple with a pinch at its heart
-      float ring = exp(-pow((r - w.z) / (.03 + w.z * .22), 2.));
+      float ring = exp(-pow(abs(r - w.z) / (.03 + w.z * .22), 2.));
       at -= d / r / sq * ring * w.w * .017 * smoothstep(0., .05, r);
       at -= d / sq * exp(-r * r / (w.z * w.z * .5 + .004)) * w.w * .05;
     }
