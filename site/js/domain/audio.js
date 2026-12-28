@@ -1,7 +1,6 @@
 // The domain's sound. Everything is synthesised live with Web Audio except the
-// two spoken lines, which are recordings (voice: VOICEVOX:青山龍星, whose terms
-// ask for that credit; it is shown in the domain). To use a recording of your
-// own for the activation, set data-audio on the widget in index.html; it then
+// two spoken lines, which are clips in assets/voice/. To use one recording for
+// the activation instead, set data-audio on the widget in index.html; it then
 // replaces both lines.
 
 const LOUDNESS = 0.5; // leaves headroom for the detonation

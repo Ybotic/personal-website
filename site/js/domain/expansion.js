@@ -61,7 +61,7 @@ const TEMPLATE = `
     <div class="latin"><span>Domain Expansion</span><strong>Infinity</strong></div>
   </div>
   <div class="domain-hud">
-    <p class="domain-hint"><span><i class="blue"></i>Hold to pull</span><span><i class="red"></i>Let go to repel</span><span><i class="purple"></i>Hold longer for Hollow Purple</span><span class="credit">Voice: VOICEVOX:青山龍星</span></p>
+    <p class="domain-hint"><span><i class="blue"></i>Hold to pull</span><span><i class="red"></i>Let go to repel</span><span><i class="purple"></i>Hold longer for Hollow Purple</span></p>
     <div class="domain-buttons">
       <button type="button" class="domain-mute" aria-pressed="false">Mute</button>
       <button type="button" class="domain-release">Release domain <kbd>Esc</kbd></button>
