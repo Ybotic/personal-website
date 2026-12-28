@@ -133,11 +133,12 @@ a.tile:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px
 .building .title { font-size: clamp(32px, 2.8vw, 40px); }
 .building p { font-size: 16px; color: inherit; opacity: 0.92; }
 
-/* Led */
-.led { --face: var(--dark-tile); color: #F9FAFB; }
-a.led:hover { color: #F9FAFB; }
-.led .label { color: #9CA3AF; }
-.led p { color: #D1D5DB; }
+/* JQI and the projects header: near-black on the light page, coral on the
+   dark one, so they stand out on both */
+.led { --face: light-dark(#111827, #FF9B7A); }
+.led, a.led:hover { color: light-dark(#F9FAFB, #2B0F06); }
+.led .label { color: light-dark(#9CA3AF, #6B2A14); }
+.led p { color: light-dark(#D1D5DB, #4A1C0D); }
 
 /* Contact */
 .contact { --face: #FDE68A; --line: #78350F; color: #111827; }
