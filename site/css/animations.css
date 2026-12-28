@@ -52,14 +52,13 @@
   .widget[open] .card { animation: card-in 300ms var(--spring); }
   @keyframes card-in { from { opacity: 0; transform: translateX(12px); } }
 
-  /* Spotify: the record turns while a song or its clip is playing, the arm
-     swings over for the clip, and the button glows while I'm listening */
+  /* Spotify: the record turns until its clip ends, and the button glows
+     while I'm listening */
   .disc { animation: spin 4s linear infinite paused; }
-  .music:is(.playing, .sounding) .disc { animation-play-state: running; }
+  .spinning .disc { animation-play-state: running; }
+  .song { transition: scale 250ms var(--spring); }
+  .song:hover { scale: 1.1; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .arm { transition: transform 600ms var(--ease); }
-  .cue { transition: transform 250ms var(--spring), opacity var(--dur) var(--ease); }
-  .record:hover .cue { transform: scale(1.12); }
   .music.playing summary::after {
     content: '';
     position: absolute;

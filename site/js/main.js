@@ -343,35 +343,35 @@ document.getElementById('team').open = matchMedia('(min-width: 1101px) and (min-
    ===================================================================== */
 
 const music = document.getElementById('music');
-const record = music.querySelector('.record');
-const clip = new Audio();
+const clip = new Audio(); // 30 seconds of the song
 clip.preload = 'none';
 clip.volume = 0.6;
 
-function showClip(on) {
-  music.classList.toggle('sounding', on);
-  record.setAttribute('aria-label', on ? 'Stop the clip' : 'Play a clip of this song');
+function startRecord() {
+  music.classList.add('spinning');
+  if (soundOn() && clip.src) clip.play().catch(() => {}); // blocked or offline: it just spins
 }
 
-function stopClip() {
+function stopRecord() {
+  music.classList.remove('spinning');
   clip.pause();
   clip.currentTime = 0;
-  showClip(false);
 }
 
-record.addEventListener('click', () => {
-  if (music.classList.contains('sounding')) return stopClip();
-  showClip(true);
-  clip.play().catch((err) => { if (err.name !== 'AbortError') showClip(false); }); // Abort: stopped before it loaded
-});
-clip.addEventListener('ended', stopClip);
-music.addEventListener('toggle', () => { if (!music.open) stopClip(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopClip(); });
+// Started by the click itself, as Safari only allows sound during one
+const musicBtn = music.querySelector('summary');
+musicBtn.addEventListener('click', () => { if (!music.open) startRecord(); });
+musicBtn.addEventListener('pointerenter', () => { clip.preload = 'auto'; }, { once: true }); // a click is likely
+music.addEventListener('toggle', () => { if (!music.open) stopRecord(); });
+clip.addEventListener('ended', stopRecord);
+document.addEventListener('visibilitychange', () => { if (document.hidden) music.open = false; });
 
 function setClip(url) {
   if (clip.src === (url ?? '')) return;
-  stopClip();
+  const spinning = music.classList.contains('spinning');
+  stopRecord();
   if (url) clip.src = url; else clip.removeAttribute('src');
+  if (spinning) startRecord();
 }
 
 async function updateSong() {
@@ -384,18 +384,15 @@ async function updateSong() {
     const art = music.querySelector('img');
     art.hidden = !song.art;
     if (song.art && art.src !== song.art) art.src = song.art;
-    music.querySelector('.song-text').href = song.url;
-    music.querySelector('.song-state span').textContent = `${song.playing ? 'Playing' : 'Last played'} on Spotify`;
-    music.querySelector('.song-title').textContent = song.title;
-    music.querySelector('.song-artist').textContent = song.artist;
+    const link = music.querySelector('.song');
+    link.href = song.url;
+    link.setAttribute('aria-label', `${song.title} by ${song.artist}: open in Spotify`);
     music.classList.toggle('playing', song.playing);
     setClip(song.preview);
-    record.disabled = !song.preview;
     music.hidden = false;
   } catch {} // offline or no API: leave things as they are
 }
 
-showClip(false);
 updateSong();
 setInterval(updateSong, 60_000);
 document.addEventListener('visibilitychange', updateSong); // catch up on return
@@ -529,7 +526,8 @@ onGrids('click', (e) => {
 
 document.querySelectorAll('.widgets summary').forEach((summary) => {
   summary.addEventListener('click', () => { // runs just before it opens or closes
-    if (summary.parentElement.open) sounds.close(); else sounds.open();
+    if (summary.parentElement.open) sounds.close();
+    else if (summary !== musicBtn) sounds.open(); // the song plays instead
   });
 });
 
