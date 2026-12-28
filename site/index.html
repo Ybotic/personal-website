@@ -22,8 +22,11 @@
       var saved = null;
       try { saved = localStorage.getItem('theme'); } catch (e) {}
       document.documentElement.dataset.theme = saved || 'light';
+      // Same for the view: a link straight to #projects opens on the projects
+      document.documentElement.dataset.view = location.hash === '#projects' ? 'projects' : 'home';
     })();
   </script>
+  <noscript><style>#projects { display: grid; }</style></noscript>
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/domain.js"></script>
   <script type="module" src="js/battle.js"></script>
@@ -145,7 +148,8 @@
     </button>
   </div>
 
-  <main class="grid">
+  <!-- Two bento grids share the page; js/main.js morphs one into the other -->
+  <main class="grid" id="home">
     <section class="tile hero">
       <div class="status"><span class="dot"></span>Open to Summer 2027 internships</div>
       <div>
@@ -184,13 +188,85 @@
     <a class="tile" href="https://www.linkedin.com/in/yvrj" target="_blank" rel="noopener">
       <span class="label">Network</span><span class="title">LinkedIn ↗</span>
     </a>
-    <!-- Drop your résumé at assets/resume.pdf -->
-    <a class="tile" href="assets/resume.pdf" target="_blank" rel="noopener">
-      <span class="label">Résumé</span><span class="title">PDF ↗</span>
+    <a class="tile portal" href="#projects">
+      <span class="label">Built</span><span class="title">Projects →</span>
     </a>
     <a class="tile contact" href="mailto:ymehta13@terpmail.umd.edu">
       <span class="label">Say hi</span><span class="title">ymehta13@<wbr>terpmail.umd.edu</span>
     </a>
+  </main>
+
+  <main class="grid" id="projects">
+    <a class="tile led wide portal" href="#">
+      <span class="label">← Back home</span>
+      <div>
+        <h1 class="title">Projects</h1>
+        <p>Hackathon wins, quantum experiments and tools I wanted to exist.</p>
+      </div>
+    </a>
+
+    <section class="tile hero mint">
+      <div class="status">🏆 MLH Best Use of Solana, HackUMBC 2026</div>
+      <div>
+        <h2>Mint</h2>
+        <p>An AI trading card game. Generate the art, mint it as a card on Solana, then take it into battle.</p>
+        <div class="links">
+          <a class="go" href="https://mint-tcg.vercel.app" target="_blank" rel="noopener" aria-label="Mint: live site">Live site ↗</a>
+          <a href="https://github.com/Ybotic/Mint" target="_blank" rel="noopener" aria-label="Mint: code">Code ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="tile building">
+      <div class="label">🏆 Hackyard Build 2026</div>
+      <div>
+        <h2 class="title">Hale</h2>
+        <p>A memory aid that turns recorded conversations into notes the whole family can come back to.</p>
+        <div class="links">
+          <a class="go" href="https://haleai.vercel.app" target="_blank" rel="noopener" aria-label="Hale: live site">Live site ↗</a>
+          <a href="https://github.com/Ybotic/Hale" target="_blank" rel="noopener" aria-label="Hale: code">Code ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="label">Quantum</div>
+      <div>
+        <h2 class="title">Noise Analysis</h2>
+        <p>How quantum algorithms hold up under different noise models.</p>
+        <div class="links">
+          <a class="go" href="https://github.com/Ybotic/quantum-noise-analysis" target="_blank" rel="noopener" aria-label="Noise Analysis: code">Code ↗</a>
+          <a href="https://ybotic.streamlit.app" target="_blank" rel="noopener" aria-label="Noise Analysis: live app">Live app ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="label">Discord bot</div>
+      <div>
+        <h2 class="title">YBOT</h2>
+        <p>My personal assistant for classes, tasks, notes and reminders.</p>
+        <div class="links"><a class="go" href="https://github.com/Ybotic/Ybot" target="_blank" rel="noopener" aria-label="YBOT: code">Code ↗</a></div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="label">AI video</div>
+      <div>
+        <h2 class="title">Cutscene</h2>
+        <p>Cuts long videos and streams into ready-to-post Shorts and Reels.</p>
+        <div class="links"><a class="go" href="https://github.com/Ybotic/cutscene" target="_blank" rel="noopener" aria-label="Cutscene: code">Code ↗</a></div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="label">Qiskit</div>
+      <div>
+        <h2 class="title">Algorithms</h2>
+        <p>Ten quantum classics, from Bell states to Shor’s.</p>
+        <div class="links"><a class="go" href="https://github.com/Ybotic/Quantum_Projects" target="_blank" rel="noopener" aria-label="Quantum algorithms: code">Code ↗</a></div>
+      </div>
+    </section>
   </main>
 </body>
 </html>

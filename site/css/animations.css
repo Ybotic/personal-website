@@ -93,6 +93,35 @@
     mix-blend-mode: normal;
   }
 
+  /* Home <-> projects: every tile morphs into its partner in the other grid.
+     js/main.js pairs them up and staggers them; the new face fades in over
+     the old one, so a tile is never see-through on the way. */
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(.tile) {
+    overflow: clip;
+    border-radius: var(--radius);
+    animation-duration: 700ms;
+    animation-timing-function: cubic-bezier(.32, .72, 0, 1);
+  }
+  ::view-transition-group(tile-0) { z-index: 1; }
+  ::view-transition-group(widgets) { z-index: 2; }
+  ::view-transition-old(.tile),
+  ::view-transition-new(.tile) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(.tile) { animation: none; }
+  ::view-transition-new(.tile) { animation: face-in 220ms 50ms ease both; }
+  /* Tiles without a partner shrink away or grow in */
+  ::view-transition-old(.tile):only-child { animation: tile-away 320ms ease both; }
+  ::view-transition-new(.tile):only-child { animation: tile-away 420ms 160ms ease reverse both; }
+  ::view-transition-old(widgets) { display: none; }
+  ::view-transition-new(widgets) { animation: none; }
+  @keyframes face-in { from { opacity: 0; } }
+  @keyframes tile-away { to { opacity: 0; transform: scale(.86); } }
+
   /* Example: a pulse on the status dot (uncomment to try it):
 
   .dot { animation: pulse 2s var(--ease) infinite; }

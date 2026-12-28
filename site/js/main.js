@@ -7,12 +7,14 @@
 //   5. the Spotify "now playing" widget
 //   6. closing widget cards
 //   7. the "float back" animation whenever tiles move (shuffle, drag, zoom, resize)
-//   8. a bounce for clicked tiles, and the site's sounds (js/sounds.js)
+//   8. morphing between the home grid and the projects grid
+//   9. a bounce for clicked tiles, and the site's sounds (js/sounds.js)
 
 import { sounds, soundOn, setSound } from './sounds.js';
 
 const root = document.documentElement;
-const grid = document.querySelector('.grid');
+const grids = { home: document.getElementById('home'), projects: document.getElementById('projects') };
+let grid = grids[root.dataset.view]; // the one on screen
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const motionOK = () => !reduceMotion.matches;
 
@@ -68,7 +70,7 @@ updateThemeLabel();
    ===================================================================== */
 
 const tiles = () => [...grid.children];
-const ORIGINAL = tiles(); // the order written in index.html
+const ORIGINAL = Object.fromEntries(Object.entries(grids).map(([view, g]) => [view, [...g.children]])); // the order written in index.html
 
 // Where a tile sits in the layout, ignoring any transform (document coords)
 const layoutBox = (t) => ({ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight });
@@ -211,9 +213,11 @@ let drag = null;
 const HOLD_MS = 300;
 const SLOP = 6; // px the pointer can move before a press counts as a drag
 
-grid.addEventListener('dragstart', (e) => e.preventDefault()); // stop the browser dragging links
+const onGrids = (type, fn) => Object.values(grids).forEach((g) => g.addEventListener(type, fn));
 
-grid.addEventListener('pointerdown', (e) => {
+onGrids('dragstart', (e) => e.preventDefault()); // stop the browser dragging links
+
+onGrids('pointerdown', (e) => {
   const tile = e.target.closest('.tile');
   if (!tile || e.button !== 0 || drag) return;
   drag = {
@@ -395,7 +399,7 @@ addEventListener('resize', () => {
   frame = requestAnimationFrame(() => {
     // An arrangement made at one width may leave holes at another;
     // if so, fall back to the original order
-    if (!fits(tiles())) applyOrder(ORIGINAL);
+    if (!fits(tiles())) applyOrder(ORIGINAL[root.dataset.view]);
     glide(lastLayout);
     lastLayout = boxes(layoutBox);
   });
@@ -406,15 +410,86 @@ document.fonts?.ready.then(() => { lastLayout = boxes(layoutBox); });
 addEventListener('load', () => { lastLayout = boxes(layoutBox); });
 
 /* =====================================================================
-   8. Clicks and sounds
+   8. Home <-> projects
+   Both grids are on the page and <html data-view> shows one of them. The
+   tiles are paired up, so the browser can morph each into its partner:
+   the "Projects" tile becomes the projects header, the hero becomes the
+   biggest project, and so on. The look is in css/animations.css.
+   ===================================================================== */
+
+const TITLES = { home: document.title, projects: `Projects · ${document.title}` };
+const scrolled = { home: 0, projects: 0 };
+const viewInUrl = () => (location.hash === '#projects' ? 'projects' : 'home');
+let morph = null;
+
+// The two portals are partners, then everyone else in the order they are written
+const partners = (view) => [...ORIGINAL[view]].sort((a, b) => b.matches('.portal') - a.matches('.portal'));
+
+function nameTiles(on) {
+  document.querySelector('.widgets').style.viewTransitionName = on ? 'widgets' : '';
+  for (const view of Object.keys(grids)) {
+    partners(view).forEach((tile, i) => {
+      tile.style.viewTransitionName = on ? `tile-${i}` : '';
+      tile.style.viewTransitionClass = on ? 'tile' : '';
+    });
+  }
+}
+
+function showView(view, animate = true) {
+  const from = root.dataset.view;
+  if (view === from) return;
+  cancelPress();
+
+  const swap = () => {
+    scrolled[from] = scrollY;
+    root.dataset.view = view;
+    grid = grids[view];
+    document.title = TITLES[view];
+    if (!fits(tiles())) applyOrder(ORIGINAL[view]);
+    scrollTo({ top: view === 'home' ? scrolled.home : 0, behavior: 'instant' });
+    partners(view)[0].focus({ preventScroll: true });
+    lastLayout = boxes(layoutBox);
+  };
+
+  if (!animate || !document.startViewTransition || !motionOK()) return swap();
+
+  // Tiles set off one after another, spreading out from the one clicked
+  const centre = (tile) => { const r = tile.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const [start, ...rest] = partners(from).map(centre);
+  const wait = [0, ...rest.map(([x, y]) => Math.min(140, Math.hypot(x - start[0], y - start[1]) * 0.12))];
+
+  nameTiles(true);
+  const mine = morph = document.startViewTransition(swap);
+  mine.ready.then(() => {
+    for (const { effect } of document.getAnimations()) {
+      const i = /^::view-transition.*\(tile-(\d+)\)$/.exec(effect.pseudoElement ?? '')?.[1];
+      if (i) effect.updateTiming({ delay: effect.getTiming().delay + (wait[i] ?? 0) });
+    }
+  }).catch(() => {}); // skipped, for example by another click
+  mine.finished.finally(() => { if (morph === mine) nameTiles(false); });
+}
+
+history.scrollRestoration = 'manual'; // each view keeps its own place
+document.title = TITLES[root.dataset.view];
+addEventListener('popstate', (e) => showView(viewInUrl(), !e.hasUAVisualTransition));
+
+/* =====================================================================
+   9. Clicks and sounds
    ===================================================================== */
 
 // Every tile answers a click, link or not. Each has its own note, so
 // clicking around the grid plays a little tune.
-grid.addEventListener('click', (e) => {
+onGrids('click', (e) => {
   const tile = e.target.closest('.tile');
   if (!tile) return;
-  sounds.tile(ORIGINAL.indexOf(tile));
+  if (tile.matches('.portal') && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    e.preventDefault();
+    const view = root.dataset.view === 'home' ? 'projects' : 'home';
+    history.pushState(null, '', view === 'home' ? location.pathname + location.search : '#projects');
+    if (view === 'home') sounds.close(); else sounds.open();
+    return showView(view);
+  }
+  sounds.tile(ORIGINAL[root.dataset.view].indexOf(tile));
   // `scale` is separate from `transform`, so this never fights the hover or a glide
   if (motionOK()) tile.animate([{ scale: 0.98 }, { scale: 1.025 }, { scale: 1 }], { duration: 320, easing: EASE });
 });

@@ -46,6 +46,9 @@ body {
   grid-template-rows: repeat(3, minmax(200px, 1fr));
   grid-auto-flow: dense; /* fill gaps when tiles are shuffled or dragged */
 }
+/* One grid shows at a time: <html data-view> says which */
+:root[data-view=projects] #home,
+:root[data-view=home] #projects { display: none; }
 
 /* ---------- Tiles ---------- */
 .tile {
@@ -74,6 +77,7 @@ a.tile:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px
 }
 .title {
   font-family: var(--font-display);
+  margin: 0;
   font-size: 26px;
   font-weight: 700;
   line-height: 1.1;
@@ -102,7 +106,7 @@ a.tile:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px
   background: #16A34A;
   box-shadow: 0 0 0 4px rgb(22 163 74 / .18);
 }
-.hero h1 {
+.hero h1, .hero h2 {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
@@ -131,6 +135,7 @@ a.tile:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px
 
 /* Led */
 .led { --face: var(--dark-tile); color: #F9FAFB; }
+a.led:hover { color: #F9FAFB; }
 .led .label { color: #9CA3AF; }
 .led p { color: #D1D5DB; }
 
@@ -139,6 +144,21 @@ a.tile:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px
 .contact .label { color: #78350F; }
 .contact .title { font-size: 22px; overflow-wrap: anywhere; }
 a.contact:hover { color: #78350F; }
+
+/* Projects */
+.wide { grid-column: span 2; }
+.wide .title { font-size: clamp(40px, 4vw, 60px); letter-spacing: -0.02em; }
+.wide p { font-size: 16px; }
+.mint { --face: #A7F0D2; --line: #065F46; color: #06281E; }
+.mint .status, .mint p { color: #0B4635; }
+.links { margin-top: 14px; display: flex; gap: 16px; font-size: 14px; font-weight: 600; }
+.links a { position: relative; z-index: 1; color: inherit; text-decoration: none; }
+.links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.links a:focus-visible { outline: 3px solid var(--line); outline-offset: 3px; border-radius: 4px; }
+/* The first link covers its whole tile */
+.tile:has(.go) { position: relative; }
+.links .go { position: static; }
+.go::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
 
 /* ---------- Dragging ---------- */
 /* Set by js/main.js while a tile is being dragged */
@@ -303,9 +323,9 @@ a.contact:hover { color: #78350F; }
 /* Phone: 1 column */
 @media (max-width: 600px) {
   .grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
-  .hero, .building { grid-column: auto; }
+  .hero, .building, .wide { grid-column: auto; }
   .hero { min-height: 0; }
-  .status { padding-right: 56px; } /* keep clear of the theme toggle */
+  .status, .wide p { padding-right: 56px; } /* keep clear of the floating buttons */
   .tile { min-height: 160px; }
   a.tile { min-height: 120px; }
 }
