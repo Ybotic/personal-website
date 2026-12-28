@@ -361,7 +361,7 @@ export class Stadium {
         }`,
       fragmentShader: /* glsl */`
         varying vec2 vUv; varying vec3 vLook; varying float vD, vUp;
-        uniform vec3 uLight, uAccent; uniform float uTime, uPulse;
+        uniform vec3 uLight, uAccent; uniform float uTime, uPulse, uCheer;
         ${FOG} ${NOISE}
         void main() {
           vec2 p = (vUv - .5) * vec2(.86, 1.25);
@@ -370,7 +370,13 @@ export class Stadium {
           float body = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .085;
           vec2 a = vec2(abs(p.x) - .2, p.y - mix(-.2, .17, vUp));           // arms go up when they cheer
           float arm = length(max(abs(a) - vec2(.008, .13), 0.)) - .035;
-          float d = min(min(head, body), arm);
+          // One in nine waves a light stick
+          float holds = step(.89, vLook.x);
+          float swing = sin(uTime * (1.6 + vLook.y) + vLook.z * 20.) * .5;
+          vec2 s = p - vec2(.2, .16);
+          s = mat2(cos(swing), -sin(swing), sin(swing), cos(swing)) * s;
+          float stick = mix(1., length(max(abs(s - vec2(0., .13)) - vec2(.0, .11), 0.)) - .02, holds);
+          float d = min(min(head, body), min(arm, stick));
           if (d > .01) discard;
           vec3 shirt = .5 + .5 * cos(6.283 * (vLook.y + vec3(.0, .33, .62)));
           shirt = mix(vec3(dot(shirt, vec3(.33))), shirt, .5) * mix(.1, .62, vLook.z * vLook.z);
@@ -381,6 +387,8 @@ export class Stadium {
           c *= uLight * 3.6;
           // Light from the court catches their edges
           c += (uAccent * .3 + .1) * smoothstep(-.035, .0, d) * smoothstep(-.2, .25, p.y) * (.5 + uPulse * 2.);
+          vec3 glow = mix(uAccent, .5 + .5 * cos(6.283 * (vLook.z + vec3(0., .33, .66))), .45);
+          if (stick < .01) c = mix(glow, vec3(1.), .25) * (1.7 + uCheer * 1.6);
           gl_FragColor = vec4(haze(c, vD), 1.);
         }`,
     }));
