@@ -60,9 +60,9 @@ body {
   flex-direction: column;
   justify-content: space-between;
   gap: 24px;
-  cursor: grab;
+  cursor: pointer;
 }
-a.tile { text-decoration: none; cursor: pointer; }
+a.tile { text-decoration: none; }
 a.tile:hover { color: var(--accent-ink); }
 a.tile:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
 
@@ -195,6 +195,12 @@ a.contact:hover { color: #78350F; }
 :root[data-theme=light] .moon,
 :root[data-theme=dark] .sun { opacity: 0; transform: rotate(90deg) scale(.4); }
 
+/* The Poké Ball's lines stop at its rings instead of poking through */
+.team svg { stroke-linecap: butt; }
+/* Sound toggle: waves when on, a cross when off */
+.sound-toggle[aria-pressed=true] .cross,
+.sound-toggle[aria-pressed=false] .waves { opacity: 0; }
+
 /* Widgets: a round button that opens a card to its left */
 .widget { position: relative; }
 .widget[open] { z-index: 1; /* card sits above the Pokémon name tags */ }
@@ -212,28 +218,6 @@ a.contact:hover { color: #78350F; }
   color: var(--ink);
   box-shadow: 0 6px 20px var(--shadow-color);
 }
-
-/* Qubit */
-.qubit .card { display: grid; justify-items: center; gap: 10px; }
-.bloch { width: 180px; fill: none; stroke: var(--muted); stroke-width: 1.5; }
-.bloch ellipse, .bloch .axis { stroke-dasharray: 3 4; }
-.bloch text { fill: var(--body); stroke: none; font: 500 14px var(--font-body); text-anchor: middle; }
-.bloch .state { stroke: var(--accent-ink); stroke-width: 3.5; stroke-linecap: round; }
-.bloch .tip { fill: var(--accent-ink); stroke: none; }
-.readout { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
-.action {
-  width: 100%;
-  padding: 10px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--accent);
-  color: #FFFFFF;
-  font: 600 14px var(--font-body);
-  cursor: pointer;
-}
-.action:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 3px; }
-.tally { font-size: 13px; color: var(--muted); }
-.tally b { color: var(--ink); font-weight: 600; }
 
 /* Spotify */
 .song {

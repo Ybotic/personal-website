@@ -24,7 +24,7 @@
       document.documentElement.dataset.theme = saved || 'light';
     })();
   </script>
-  <script src="js/main.js" defer></script>
+  <script type="module" src="js/main.js"></script>
   <script type="module" src="js/domain.js"></script>
   <script type="module" src="js/battle.js"></script>
 </head>
@@ -44,31 +44,13 @@
         <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
       </svg>
     </button>
-    <!-- Qubit: superpose it, then measure it -->
-    <details class="widget qubit" id="qubit" name="widget">
-      <summary class="fab" aria-label="Flip a qubit" title="Flip a qubit">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <!-- a ket, |•⟩: how a quantum state is written -->
-          <path d="M5.5 4.5v15M15 4.5l4 7.5-4 7.5"/>
-          <circle cx="10.5" cy="12" r="1.25" fill="currentColor"/>
-        </svg>
-      </summary>
-      <div class="card">
-        <svg class="bloch" viewBox="0 0 180 170" aria-hidden="true">
-          <circle cx="90" cy="85" r="60"/>
-          <ellipse cx="90" cy="85" rx="60" ry="18"/>
-          <path class="axis" d="M90 25v120"/>
-          <text x="90" y="16">|0⟩</text>
-          <text x="90" y="163">|1⟩</text>
-          <line class="state" x1="90" y1="85" x2="90" y2="28"/>
-          <circle class="tip" cx="90" cy="28" r="6"/>
-        </svg>
-        <div class="readout" aria-live="polite">|0⟩</div>
-        <button class="action" type="button">Superpose</button>
-        <div class="tally">Measured: <b>0</b> zeros, <b>0</b> ones</div>
-      </div>
-    </details>
-
+    <button class="fab sound-toggle" id="sound-toggle" type="button" aria-label="Site sounds" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5 6 9H2.5v6H6l5 4z"/>
+        <path class="waves" d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.4a8 8 0 0 1 0 11.2"/>
+        <path class="cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>
+      </svg>
+    </button>
     <!-- Spotify: hidden until js/main.js gets a song from /api/now-playing -->
     <details class="widget music" id="music" name="widget" hidden>
       <summary class="fab" aria-label="What I'm listening to" title="What I'm listening to">
@@ -149,13 +131,14 @@
         <path class="top" d="M2 12a10 10 0 0 1 20 0z"/>
         <path class="bottom" d="M2 12a10 10 0 0 0 20 0z"/>
         <path class="band" d="M2 12h20"/>
+        <circle class="rim" cx="12" cy="12" r="10"/>
         <circle class="button" cx="12" cy="12" r="3.2"/>
       </svg>
     </button>
 
     <!-- Domain Expansion: shatters the whole page into space, then rebuilds it (js/domain/).
-         Its sound is synthesised. To play your own clip when it opens, set
-         data-audio="assets/your-clip.mp3" on the button. -->
+         The spoken lines are in assets/voice/. To play your own clip when it opens
+         instead, set data-audio="assets/your-clip.mp3" on the button. -->
     <button class="fab domain-orb" id="domain" type="button" aria-label="Domain Expansion: Infinity" hidden>
       <span class="halo"></span><span class="core"></span><span class="disk"></span>
       <span class="name" aria-hidden="true">DOMAIN EXPANSION: <b>INFINITY</b></span>

@@ -5,8 +5,11 @@
 //   3. drag-to-rearrange tiles
 //   4. the Pokémon team starting open on wide screens
 //   5. the Spotify "now playing" widget
-//   6. the qubit widget
+//   6. closing widget cards
 //   7. the "float back" animation whenever tiles move (shuffle, drag, zoom, resize)
+//   8. a bounce for clicked tiles, and the site's sounds (js/sounds.js)
+
+import { sounds, soundOn, setSound } from './sounds.js';
 
 const root = document.documentElement;
 const grid = document.querySelector('.grid');
@@ -54,6 +57,7 @@ themeBtn.addEventListener('click', (e) => {
 
   // Keyboard clicks have no pointer position, so start from the button's centre
   const box = themeBtn.getBoundingClientRect();
+  sounds.theme(next === 'dark');
   setTheme(next, e.clientX || box.left + box.width / 2, e.clientY || box.top + box.height / 2);
 });
 
@@ -188,6 +192,7 @@ function shuffle() {
 
 shuffleBtn.addEventListener('click', () => {
   shuffle();
+  sounds.shuffle();
   if (motionOK()) {
     shuffleBtn.querySelector('svg').animate(
       [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
@@ -254,6 +259,7 @@ function startDrag() {
   tile.classList.add('dragging');
   root.classList.add('is-dragging');
   navigator.vibrate?.(10);
+  sounds.lift();
   moveDrag();
 }
 
@@ -289,6 +295,7 @@ function moveDrag() {
   if (!next) return;
 
   reorder(next, { anchor: tile });
+  sounds.swap();
   drag.cooldown = performance.now() + 150; // let things settle before the next move
   moveDrag(); // the slot changed, so re-place the tile under the pointer
 }
@@ -302,6 +309,7 @@ function endDrag(e) {
 
   root.classList.remove('is-dragging');
   tile.classList.remove('dragging');
+  sounds.drop();
 
   // Drop: glide from where it was let go into its slot
   const from = tile.style.transform;
@@ -356,7 +364,7 @@ setInterval(updateSong, 60_000);
 document.addEventListener('visibilitychange', updateSong); // catch up on return
 
 /* =====================================================================
-   6. Widget cards and the qubit
+   6. Widget cards
    ===================================================================== */
 
 // Any open card closes on Escape or a click elsewhere. (Opening one card
@@ -372,66 +380,6 @@ addEventListener('keydown', (e) => {
   if (open.contains(document.activeElement)) open.querySelector('summary').focus();
   open.open = false;
 });
-
-/* ----- Qubit -----
-   The arrow is a point on the Bloch sphere: theta is the angle down from
-   |0>, phi the angle around the equator. Superposing tips it to the
-   equator, where it circles; measuring snaps it to a pole, 50/50. */
-{
-  const el = document.getElementById('qubit');
-  const [line, tip] = [el.querySelector('.state'), el.querySelector('.tip')];
-  const button = el.querySelector('.action');
-  const readout = el.querySelector('.readout');
-  const counts = el.querySelectorAll('.tally b');
-  const tally = [0, 0];
-  let superposed = false;
-  let theta = 0;
-  let target = 0;
-  let phi = Math.PI / 2;
-  let last = 0;
-  let raf = 0;
-
-  function draw() {
-    const x = 90 + 60 * Math.sin(theta) * Math.sin(phi);
-    const y = 85 - 60 * Math.cos(theta) + 18 * Math.sin(theta) * Math.cos(phi);
-    line.setAttribute('x2', x);
-    line.setAttribute('y2', y);
-    tip.setAttribute('cx', x);
-    tip.setAttribute('cy', y);
-  }
-
-  function step(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    theta += (target - theta) * (1 - Math.exp(-12 * dt));
-    if (superposed) phi += 1.5 * dt;
-    const settled = !superposed && Math.abs(target - theta) < 0.005;
-    if (settled) theta = target;
-    draw();
-    raf = settled || !el.open ? 0 : requestAnimationFrame(step);
-  }
-
-  function move() {
-    if (!motionOK()) { theta = target; return draw(); }
-    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
-  }
-
-  button.addEventListener('click', () => {
-    superposed = !superposed;
-    if (superposed) {
-      target = Math.PI / 2;
-      readout.textContent = '50% |0⟩, 50% |1⟩';
-    } else {
-      const bit = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
-      target = bit * Math.PI;
-      counts[bit].textContent = ++tally[bit];
-      readout.textContent = `|${bit}⟩`;
-    }
-    button.textContent = superposed ? 'Measure' : 'Superpose';
-    move();
-  });
-  el.addEventListener('toggle', () => { if (el.open) move(); });
-}
 
 /* =====================================================================
    7. Float back on zoom / resize
@@ -456,3 +404,38 @@ addEventListener('resize', () => {
 // Web fonts can shift the layout after load; re-measure once they arrive
 document.fonts?.ready.then(() => { lastLayout = boxes(layoutBox); });
 addEventListener('load', () => { lastLayout = boxes(layoutBox); });
+
+/* =====================================================================
+   8. Clicks and sounds
+   ===================================================================== */
+
+// Every tile answers a click, link or not. Each has its own note, so
+// clicking around the grid plays a little tune.
+grid.addEventListener('click', (e) => {
+  const tile = e.target.closest('.tile');
+  if (!tile) return;
+  sounds.tile(ORIGINAL.indexOf(tile));
+  // `scale` is separate from `transform`, so this never fights the hover or a glide
+  if (motionOK()) tile.animate([{ scale: 0.98 }, { scale: 1.025 }, { scale: 1 }], { duration: 320, easing: EASE });
+});
+
+document.querySelectorAll('.widgets summary').forEach((summary) => {
+  summary.addEventListener('click', () => { // runs just before it opens or closes
+    if (summary.parentElement.open) sounds.close(); else sounds.open();
+  });
+});
+
+const soundBtn = document.getElementById('sound-toggle');
+
+function updateSoundButton() {
+  soundBtn.setAttribute('aria-pressed', soundOn());
+  soundBtn.title = soundOn() ? 'Turn sounds off' : 'Turn sounds on';
+}
+
+soundBtn.addEventListener('click', () => {
+  setSound(!soundOn());
+  sounds.open();
+  updateSoundButton();
+});
+
+updateSoundButton();

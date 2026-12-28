@@ -15,7 +15,7 @@
 
   /* ----- Tiles: hard-shadow hover -----
      On hover a tile pops up and to the left, leaving a solid, unblurred
-     shadow down-right. Link tiles press into their shadow when clicked.
+     shadow down-right. Tiles press into their shadow when clicked.
      --pop and --line (size and colour) are set per tile in style.css. */
   .tile {
     transition:
@@ -28,7 +28,7 @@
     transform: translate(calc(var(--pop) / -2), calc(var(--pop) / -2));
     box-shadow: var(--pop) var(--pop) 0 0 var(--line);
   }
-  a.tile:active {
+  .tile:active:not(.dragging) {
     transform: translate(calc(var(--pop) / 2 - 2px), calc(var(--pop) / 2 - 2px));
     box-shadow: 2px 2px 0 0 var(--line);
     transition-duration: 60ms;
@@ -51,8 +51,6 @@
   /* Widget cards slide out of their button */
   .widget[open] .card { animation: card-in 300ms var(--spring); }
   @keyframes card-in { from { opacity: 0; transform: translateX(12px); } }
-  .action { transition: transform 200ms var(--spring); }
-  .action:active { transform: scale(.96); }
 
   /* Spotify: the record spins while a song is playing */
   .music.playing summary svg { animation: spin 4s linear infinite; }
