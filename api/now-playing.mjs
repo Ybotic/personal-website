@@ -2,6 +2,8 @@
 // Runs on Vercel so the Spotify keys never reach the browser.
 // Needs SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN.
 
+import { previewOf } from './_preview.mjs';
+
 const API = 'https://api.spotify.com/v1/me/player';
 let token = null; // reused while the function stays warm
 let tokenExpires = 0;
@@ -36,12 +38,13 @@ async function get(path) {
   return res.json();
 }
 
-const tidy = (track, playing) => ({
+const tidy = async (track, playing) => ({
   playing,
-  title: track.name,
+  title: track.name.replace(/(\S)\s+\[.*\]$/, '$1'), // drops a long "[Music from ...]"
   artist: track.artists.map((a) => a.name).join(', '),
   url: track.external_urls.spotify,
   art: track.album.images.at(-2)?.url ?? track.album.images[0]?.url ?? null, // the ~300px one
+  preview: await previewOf(track), // a 30-second clip, or null
 });
 
 export default async function handler(req, res) {
@@ -49,10 +52,10 @@ export default async function handler(req, res) {
     const now = await get('/currently-playing');
     let song = null;
     if (now?.is_playing && now.item?.type === 'track') {
-      song = tidy(now.item, true);
+      song = await tidy(now.item, true);
     } else {
       const recent = await get('/recently-played?limit=1');
-      if (recent?.items?.[0]) song = tidy(recent.items[0].track, false);
+      if (recent?.items?.[0]) song = await tidy(recent.items[0].track, false);
     }
     // Vercel's cache answers most visits, so traffic can't hit Spotify's rate limit
     // (the browser itself must not cache, or it would show the previous song).

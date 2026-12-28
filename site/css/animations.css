@@ -52,9 +52,26 @@
   .widget[open] .card { animation: card-in 300ms var(--spring); }
   @keyframes card-in { from { opacity: 0; transform: translateX(12px); } }
 
-  /* Spotify: the record spins while a song is playing */
-  .music.playing summary svg { animation: spin 4s linear infinite; }
+  /* Spotify: the record turns while a song or its clip is playing, the arm
+     swings over for the clip, and the button glows while I'm listening */
+  .disc { animation: spin 4s linear infinite paused; }
+  .music:is(.playing, .sounding) .disc { animation-play-state: running; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .arm { transition: transform 600ms var(--ease); }
+  .cue { transition: transform 250ms var(--spring), opacity var(--dur) var(--ease); }
+  .record:hover .cue { transform: scale(1.12); }
+  .music.playing summary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: glow 2s ease-out infinite;
+  }
+  @keyframes glow {
+    from { box-shadow: 0 0 0 0 rgb(29 185 84 / .5); }
+    to { box-shadow: 0 0 0 10px rgb(29 185 84 / 0); }
+  }
 
   /* Pokémon team: the ball tilts, sprites hop, name tags slide in */
   .team svg, .team img { transition: transform 300ms var(--spring); }

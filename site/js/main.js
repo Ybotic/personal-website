@@ -343,6 +343,36 @@ document.getElementById('team').open = matchMedia('(min-width: 1101px) and (min-
    ===================================================================== */
 
 const music = document.getElementById('music');
+const record = music.querySelector('.record');
+const clip = new Audio();
+clip.preload = 'none';
+clip.volume = 0.6;
+
+function showClip(on) {
+  music.classList.toggle('sounding', on);
+  record.setAttribute('aria-label', on ? 'Stop the clip' : 'Play a clip of this song');
+}
+
+function stopClip() {
+  clip.pause();
+  clip.currentTime = 0;
+  showClip(false);
+}
+
+record.addEventListener('click', () => {
+  if (music.classList.contains('sounding')) return stopClip();
+  showClip(true);
+  clip.play().catch((err) => { if (err.name !== 'AbortError') showClip(false); }); // Abort: stopped before it loaded
+});
+clip.addEventListener('ended', stopClip);
+music.addEventListener('toggle', () => { if (!music.open) stopClip(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopClip(); });
+
+function setClip(url) {
+  if (clip.src === (url ?? '')) return;
+  stopClip();
+  if (url) clip.src = url; else clip.removeAttribute('src');
+}
 
 async function updateSong() {
   if (document.hidden) return;
@@ -354,15 +384,18 @@ async function updateSong() {
     const art = music.querySelector('img');
     art.hidden = !song.art;
     if (song.art && art.src !== song.art) art.src = song.art;
-    music.querySelector('.song').href = song.url;
-    music.querySelector('.song-state').textContent = `${song.playing ? 'Playing' : 'Last played'} on Spotify`;
+    music.querySelector('.song-text').href = song.url;
+    music.querySelector('.song-state span').textContent = `${song.playing ? 'Playing' : 'Last played'} on Spotify`;
     music.querySelector('.song-title').textContent = song.title;
     music.querySelector('.song-artist').textContent = song.artist;
     music.classList.toggle('playing', song.playing);
+    setClip(song.preview);
+    record.disabled = !song.preview;
     music.hidden = false;
   } catch {} // offline or no API: leave things as they are
 }
 
+showClip(false);
 updateSong();
 setInterval(updateSong, 60_000);
 document.addEventListener('visibilitychange', updateSong); // catch up on return
