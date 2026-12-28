@@ -61,7 +61,7 @@ const TEMPLATE = `
     <div class="latin"><span>Domain Expansion</span><strong>Infinity</strong></div>
   </div>
   <div class="domain-hud">
-    <p class="domain-hint"><span><i class="blue"></i>Hold to pull</span><span><i class="red"></i>Let go to repel</span><span><i class="purple"></i>Hold longer for Hollow Purple</span></p>
+    <p class="domain-hint"><span><i class="blue"></i>Hold to pull</span><span><i class="red"></i>Let go to repel</span><span><i class="purple"></i>Hold longer for Hollow Purple</span><span class="credit">Voice: VOICEVOX:青山龍星</span></p>
     <div class="domain-buttons">
       <button type="button" class="domain-mute" aria-pressed="false">Mute</button>
       <button type="button" class="domain-release">Release domain <kbd>Esc</kbd></button>
@@ -381,7 +381,7 @@ class Stage {
     if (t > 0.05) this.once('open', () => this.root.classList.add('bars'));
     if (t > 0.45) this.once('ring1', () => this.ring(at, 0.35, 0.5));
     if (t > 1.3) this.once('ring2', () => this.ring(at, 0.55, 0.6));
-    if (t > EYES) this.once('eyes', () => { this.sound.slash(); this.sound.say('領域展開', true); });
+    if (t > EYES) this.once('eyes', () => { this.sound.slash(); this.sound.say('expansion'); });
     for (let i = 0; i < 4; i++) {
       if (t > EYES + 0.42 + i * 0.2) this.once(`c${i}`, () => {
         this.root.querySelectorAll('.domain-cast b')[i].classList.add('on');
@@ -408,7 +408,7 @@ class Stage {
       this.ring(centre, 0.9, 0.55, 0.2);
       this.shake(0.9);
       this.sound.arrive();
-      this.sound.say('無量空処', false);
+      this.sound.say('infinity');
       this.root.classList.add('titled');
     });
     if (t > ARRIVE + 1.4) this.once('hud', () => {

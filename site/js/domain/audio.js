@@ -1,13 +1,15 @@
-// The domain's sound, synthesised live with Web Audio: no audio files needed.
-// To use a recording of your own for the activation, set data-audio on the
-// widget in index.html; it then replaces the spoken line.
+// The domain's sound. Everything is synthesised live with Web Audio except the
+// two spoken lines, which are recordings (voice: VOICEVOX:青山龍星, whose terms
+// ask for that credit; it is shown in the domain). To use a recording of your
+// own for the activation, set data-audio on the widget in index.html; it then
+// replaces both lines.
 
 const LOUDNESS = 0.5; // leaves headroom for the detonation
+const VOICE = { expansion: 'assets/voice/ryoiki-tenkai.mp3', infinity: 'assets/voice/muryo-kusho.mp3' };
 
 export class Sound {
   constructor(clipUrl) {
     const ctx = this.ctx = new AudioContext();
-    this.clipUrl = clipUrl;
     this.muted = false;
     this.live = new Set(); // things to stop when the domain closes
 
@@ -43,13 +45,13 @@ export class Sound {
     const n = this.noise.getChannelData(0);
     for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
 
-    if (clipUrl) {
-      this.clip = fetch(clipUrl)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${clipUrl}: ${r.status}`))))
+    this.voice = {};
+    for (const [line, url] of Object.entries(clipUrl ? { expansion: clipUrl } : VOICE)) {
+      this.voice[line] = fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`))))
         .then((data) => ctx.decodeAudioData(data))
-        .catch((err) => { console.warn('Domain audio clip not loaded:', err.message); return null; });
+        .catch((err) => { console.warn('Domain voice not loaded:', err.message); return null; });
     }
-    speechSynthesis?.getVoices(); // starts loading the list
   }
 
   get now() { return this.ctx.currentTime; }
@@ -57,7 +59,6 @@ export class Sound {
   setMuted(muted) {
     this.muted = muted;
     this.volume.gain.setTargetAtTime(muted ? 0 : LOUDNESS, this.now, 0.03);
-    if (muted) speechSynthesis?.cancel();
   }
 
   // A gain node with an envelope: points are [seconds from now, level]
@@ -148,29 +149,16 @@ export class Sound {
     this.hiss('highpass', 2500, 6000, 0.09, [[0.002, 0.25], [0.08, 0]], { pan: Math.random() * 1.6 - 0.8, wet: 0.5 });
   }
 
-  // The spoken line: your clip if there is one, else a Japanese system voice
-  async say(line, isActivation) {
-    if (this.clip) {
-      if (!isActivation) return;
-      const buffer = await this.clip;
-      if (buffer) {
-        const s = this.ctx.createBufferSource();
-        s.buffer = buffer;
-        s.connect(this.shape([[0.01, 1.1]], { wet: 0.25 }));
-        s.start();
-        this.track(s);
-        return;
-      }
-    }
-    if (this.muted || !window.speechSynthesis) return;
-    const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').startsWith('ja'));
-    if (!voices.length) return; // read by any other voice it would be nonsense
-    const words = new SpeechSynthesisUtterance(line);
-    words.voice = voices.find((v) => /otoya|keita|ichiro|male|hattori/i.test(v.name)) ?? voices[0];
-    words.lang = 'ja-JP';
-    words.pitch = 0.45;
-    words.rate = 0.72;
-    speechSynthesis.speak(words);
+  // A spoken line: 'expansion' or 'infinity'
+  async say(line) {
+    const { epoch } = this;
+    const buffer = await this.voice[line];
+    if (!buffer || epoch !== this.epoch) return; // released while it loaded
+    const s = this.ctx.createBufferSource();
+    s.buffer = buffer;
+    s.connect(this.shape([[0.01, 1.9]], { wet: 0.3 }));
+    s.start(this.now + 0.1);
+    this.track(s);
   }
 
   slash() {
@@ -295,7 +283,6 @@ export class Sound {
   freeze() {
     this.cancelPending();
     this.hush(0.35);
-    speechSynthesis?.cancel();
     this.later(0.45, () => {
       this.tone('sine', 1200, 38, 1.1, [[0.5, 0.2], [1.02, 0.6], [1.1, 0]], { wet: 0.5 });
       this.hiss('bandpass', 6000, 140, 1.1, [[0.8, 0.4], [1.1, 0]], { wet: 0.7 });

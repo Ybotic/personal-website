@@ -180,6 +180,7 @@
 .hud .domain-hint { opacity: 1; }
 .domain-hint span { display: inline-flex; align-items: center; gap: 8px; }
 .domain-hint i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px 1px var(--c); }
+.domain-hint .credit { opacity: .6; }
 .domain-hint .blue { --c: #3B82F6; }
 .domain-hint .red { --c: #F43F5E; }
 .domain-hint .purple { --c: #A855F7; }
