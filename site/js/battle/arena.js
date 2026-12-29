@@ -25,7 +25,7 @@ export class Arena {
     root.innerHTML = TEMPLATE;
     this.hud = new Hud(root, stage, trainer);
     this.deck = new Deck(this.hud, stage);
-    stage.onFrame = () => this.deck.place();
+    stage.onFrame = () => { this.deck.place(); this.hud.place(); };
     this.fast = false;
   }
 
@@ -73,7 +73,6 @@ export class Arena {
       await Promise.all(group.map((x) => this.event(x).catch((err) => console.error('Could not show', x.args, err))));
     }
     this.hud.say('');
-    this.deck.clearPlans();
   }
 
   log({ args, text }) {

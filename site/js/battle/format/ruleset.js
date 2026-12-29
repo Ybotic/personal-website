@@ -20,6 +20,7 @@ export const RULESET = {
   items: new Set(ITEMS),
 
   level: 50,               // everyone battles at 50
+  team: 6,                 // both trainers see each other's six first
   bring: 4,                // Double Battles: choose 4 of your 6
   active: 2,
   moves: 4,

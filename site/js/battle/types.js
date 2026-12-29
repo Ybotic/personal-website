@@ -8,4 +8,4 @@ export const TYPES = {
 };
 export const solid = (type) => (TYPES[type] ?? TYPES.Normal)[0];
 export const bright = (type) => (TYPES[type] ?? TYPES.Normal)[1];
-export const chip = (type) => `<span class="type" style="--type:${solid(type)}">${type}</span>`;
+export const chip = (type) => `<span class="type" style="--type:${solid(type)};--bright:${bright(type)}">${type}</span>`;

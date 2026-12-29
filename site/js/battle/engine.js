@@ -6,7 +6,7 @@ import { Battle, Generations, Tracker, Protocol, LogFormatter, toID } from '../.
 import { BATTLE_FORMAT, dex, setProblems, teamProblems } from './format/legality.js';
 import { RULESET } from './format/ruleset.js';
 import { SETS } from './roster.js';
-import { buildOpponent } from './opponents.js';
+import { bring, buildOpponent } from './opponents.js';
 import { META } from './format/meta.js';
 import { decide, prepareMove, revive, snapshot } from './ai.js';
 
@@ -71,17 +71,40 @@ export function alternatives(names, count = 6) {
   return out;
 }
 
+/* ---------- Team preview ---------- */
+
+// The next opponent's six. Kept until the next one, so a rematch is the same trainer.
+let rival = null;
+
+// What you may know before the battle: the six species, and nothing about
+// their items, moves or whether one of them Mega Evolves
+export function scout(avoid) {
+  rival = buildOpponent(avoid);
+  return {
+    recent: rival.map((s) => s.form),
+    foes: rival.map((s) => {
+      const species = dex.species.get(s.species);
+      const chart = dex.types.names().filter((t) => t !== 'Stellar').map((t) => [t, dex.getImmunity(t, species) ? 2 ** dex.getEffectiveness(t, species) : 0]);
+      return {
+        name: species.name, sprite: species.id, types: species.types, stats: species.baseStats, abilities: [...new Set(Object.values(species.abilities))],
+        weak: chart.filter(([, x]) => x > 1).sort((a, b) => b[1] - a[1]), resists: chart.filter(([, x]) => x > 0 && x < 1).sort((a, b) => a[1] - b[1]), immune: chart.filter(([, x]) => !x),
+      };
+    }),
+  };
+}
+
 /* ---------- Match ---------- */
 
 export class Match {
-  // names: your four, leads first
-  constructor({ names, difficulty, opponent, avoid, random = Math.random }) {
+  // names: your four, leads first. party: all six of yours, as the opponent saw them
+  constructor({ names, party, difficulty, opponent, random = Math.random }) {
     this.difficulty = difficulty;
     this.random = random;
     const mine = names.map((n) => SETS[n]);
     const problems = teamProblems(mine);
     if (problems.length) throw new Error(problems[0]);
-    this.foeTeam = buildOpponent(avoid, random);
+    if (!rival) scout([]);
+    this.foeTeam = bring(rival, party.filter((n) => SETS[n]).map((n) => SETS[n].species), difficulty, random);
     this.battle = new Battle({
       formatid: BATTLE_FORMAT,
       seed: randomSeed(),
@@ -97,7 +120,7 @@ export class Match {
   foeSprites() { return this.foeTeam.flatMap((s) => [dex.species.get(s.species).id, s.form]); }
 
   // For the battle history
-  foes() { return this.foeTeam.map((s) => ({ id: s.form, name: dex.species.get(s.form).name })); }
+  foes() { return this.foeTeam.map((s) => ({ id: s.form, name: dex.species.get(s.form).name, nick: s.name })); }
 
   // Your choice, in Showdown's notation. Returns an error message, or null.
   choose(choice) {

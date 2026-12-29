@@ -1,14 +1,17 @@
-// The game around the battle: lobby, team selection, the challenger's
-// entrance, the battle loop, results and history. One arena runs behind every
-// screen, so moving between them is a camera move, not a new page.
+// The game around the battle: lobby, team preview, the challenge, the battle
+// loop, results and records. One arena runs behind every screen, so moving
+// between them is a camera move, not a new page.
 
 import { Arena } from './arena.js';
+import { typed } from './hud.js';
+import { pixel } from './pixels.js';
 import { chip } from './types.js';
 import { play, wake, isMuted, setMuted, ambience, music, roar } from './sound.js';
 import { preload, icon } from './sprites.js';
 import { read, save, results, remember, summary } from './progress.js';
 
-const STATS = [['hp', 'HP'], ['atk', 'Attack'], ['def', 'Defense'], ['spa', 'Sp. Atk'], ['spd', 'Sp. Def'], ['spe', 'Speed']];
+const STATS = [['hp', 'HP'], ['spa', 'Sp. Atk'], ['atk', 'Attack'], ['spd', 'Sp. Def'], ['def', 'Defense'], ['spe', 'Speed']];
+const GUEST = 20; // where the arena puts Pokémon that aren't yours when you look at them
 const LEVELS = [
   ['easy', 'Easy', 'Makes simple choices and never switches.'],
   ['normal', 'Normal', 'Knows its matchups and combines attacks.'],
@@ -59,6 +62,8 @@ function ask(type, data = {}) {
 const sidebar = () => [...document.querySelectorAll('#team li img')].map((img) => ({ name: img.alt, src: img.currentSrc || img.src }));
 let roster = null;
 export function prepare() {
+  document.fonts.load('18px "Jersey 10"').catch(() => {});
+  document.fonts.load('27px "Jersey 15"').catch(() => {});
   import('./stage/live.js').catch(() => {}); // starts the download; failure is handled at launch
   roster ??= ask('describe', { names: sidebar().map((p) => p.name) })
     .then(({ mons, ruleset }) => ({ ruleset, mons: mons.map((m, i) => ({ ...m, src: sidebar()[i].src })) }))
@@ -79,9 +84,9 @@ const QUIT = Symbol('quit');
 class Game {
   constructor(button) {
     this.button = button;
-    this.picked = read('fight-team', []);
+    this.picked = [];
     this.level = read('fight-level', 'normal');
-    this.avoid = [];
+    this.recent = []; // who the last opponents used, so the next one is different
     const root = this.root = document.createElement('div');
     root.className = 'game';
     root.setAttribute('role', 'dialog');
@@ -89,6 +94,19 @@ class Game {
     root.setAttribute('aria-label', 'Try out my team');
     root.innerHTML = '<div class="world-host"></div><div class="screen"></div><div class="wipe" aria-hidden="true"><i></i><i></i><b></b></div>';
     this.screen = root.querySelector('.screen');
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mute]');
+      if (!b) return;
+      setMuted(!isMuted());
+      b.outerHTML = SOUND();
+      this.screen.querySelector('[data-mute]').focus({ preventScroll: true });
+    });
+    // One cursor, wherever you point it: with the mouse or the arrow keys
+    root.addEventListener('pointermove', (e) => {
+      const b = e.pointerType === 'mouse' && e.target.closest(CURSOR);
+      if (b && b !== document.activeElement) b.focus({ preventScroll: true });
+    });
+    root.addEventListener('keydown', (e) => steer(e, root));
   }
 
   async run() {
@@ -106,10 +124,10 @@ class Game {
       const [{ mons, ruleset }] = await Promise.all([team, start]);
       this.mons = mons;
       this.ruleset = ruleset;
-      this.picked = this.picked.filter((n) => mons.some((m) => m.name === n && !m.problems.length)).slice(0, ruleset.bring);
-      for (let next = 'team'; ;) {
-        if (next === 'team') await this.select();
-        if (next === 'lobby') { await this.swap(() => this.lobby()); next = 'team'; continue; }
+      for (let next = 'new'; ;) {
+        if (next === 'lobby') { await this.swap(() => this.lobby()); next = 'new'; continue; }
+        if (next === 'new') await this.meet();
+        await this.preview();
         next = await this.fight();
       }
     } catch (err) {
@@ -117,7 +135,7 @@ class Game {
       if (err !== QUIT) {
         console.error(err);
         this.screen.className = 'screen';
-        this.screen.innerHTML = `<div class="sheet broken"><h1>The battle stopped</h1><p>${navigator.onLine ? 'Something went wrong in the battle engine.' : 'You appear to be offline.'} Your record is safe.</p><button type="button" class="cta" data-quit>Back to portfolio</button></div>`;
+        this.screen.innerHTML = band(navigator.onLine ? 'The battle engine stopped working. Your record is safe.' : 'You’re offline, so the battle can’t load. Your record is safe.', '<button type="button" data-quit>Leave</button>');
         if (!this.root.classList.contains('open')) { this.root.classList.add('open'); this.reveal(); }
         await this.next().catch(() => {});
       }
@@ -233,23 +251,15 @@ class Game {
 
   lobby() {
     const { stage, screen } = this;
-    const { battles, wins, losses, streak } = summary();
     screen.className = 'screen lobby';
     screen.innerHTML = `
-      <button type="button" class="ghost leave" data-quit>← Portfolio</button>
-      <div class="pitch">
-        <p class="eyebrow">Your challenge begins here</p>
-        <h1>TRY OUT MY TEAM</h1>
-        <p class="lead">Pick your squad. Let’s battle.</p>
-      </div>
+      ${strip()}
+      <h1>Try out my team</h1>
       <div class="hotspots">${sidebar().map((p, i) => `<button type="button" data-mon="${i}" tabindex="-1" aria-hidden="true"><span>${p.name}</span></button>`).join('')}</div>
-      <div class="launch">
-        <button type="button" class="cta glow" data-next="team">START TEAM SELECTION</button>
-        <dl class="scores">
-          ${[['Battles', battles], ['Wins', wins], ['Losses', losses], ['Win streak', streak]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
-        </dl>
-        ${battles ? '<button type="button" class="link" data-history>Battle history</button>' : ''}
-      </div>`;
+      ${band('Pick four of my six and take on another trainer', `
+        <button type="button" data-next="new">Battle</button>
+        <button type="button" data-history>Records</button>
+        <button type="button" data-quit>Leave</button>`)}`;
     stage.sweep();
     stage.team(sidebar().map((p) => ({ id: spriteOf(p.name), name: p.name })));
     stage.settle();
@@ -267,38 +277,48 @@ class Game {
       b.onpointerleave = () => this.stage.hover(-1);
     });
     screen.onclick = (e) => { if (e.target.closest('[data-history]')) this.history(); };
-    const cta = screen.querySelector('.cta');
-    cta.focus({ preventScroll: true });
-    return this.next().then(() => { if (!this.mons) { cta.disabled = true; cta.textContent = 'LOADING'; } });
+    screen.querySelector('.menu button').focus({ preventScroll: true });
+    return this.next().then(() => { screen.querySelector('.textbox').outerHTML = band('Looking for a trainer...'); });
   }
 
   history() {
     const list = results();
     const box = document.createElement('dialog');
-    box.className = 'sheet history';
-    box.setAttribute('aria-label', 'Battle history');
-    const { wins, losses, best } = summary();
+    box.className = 'window records';
+    box.setAttribute('aria-label', 'Records');
+    const { wins, losses, ties, streak, best } = summary();
+    const party = (label, mons) => `<span class="faces" role="img" aria-label="${label} ${mons.map((m) => m.name).join(', ')}">${mons.map((m) => `<img src="${icon(m.id)}" alt="" title="${m.name}" loading="lazy">`).join('')}</span>`;
     box.innerHTML = `
-      <header><h2>Battle history</h2><button type="button" class="ghost" data-close>Close</button></header>
-      <p>${wins} ${wins === 1 ? 'win' : 'wins'}, ${losses} ${losses === 1 ? 'loss' : 'losses'}. Best streak: ${best}.</p>
-      ${list.length ? `<ol>${list.map((r) => `
-        <li class="${r.result}">
-          <b class="outcome">${{ won: 'Win', lost: 'Loss', tie: 'Draw' }[r.result]}</b>
-          <div><strong>${r.trainer}</strong><small>${r.level[0].toUpperCase()}${r.level.slice(1)} · ${r.forfeit ? 'Forfeited' : `${r.turns} ${r.turns === 1 ? 'turn' : 'turns'}`} · ${new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></div>
-          <span class="faces" aria-label="You used ${r.mine.map((m) => m.name).join(', ')}">${r.mine.map((m) => `<img src="${icon(m.id)}" alt="" title="${m.name}" loading="lazy">`).join('')}</span>
-          <i>vs</i>
-          <span class="faces" aria-label="Against ${r.foes.map((m) => m.name).join(', ')}">${r.foes.map((m) => `<img src="${icon(m.id)}" alt="" title="${m.name}" loading="lazy">`).join('')}</span>
-        </li>`).join('')}</ol>` : '<p>No battles recorded yet.</p>'}`;
-    box.onclick = (e) => { if (e.target === box || e.target.closest('[data-close]')) box.close(); };
+      <header><h2>Records</h2><button type="button" class="key" data-close>${pixel.back}Back</button></header>
+      ${list.length ? `<p>${wins} won, ${losses} lost${ties ? `, ${ties} drawn` : ''}. Current streak ${streak}, best ${best}.</p>
+      <ol>${list.map((r) => `
+        <li>
+          <b class="${r.result}">${{ won: 'Won', lost: 'Lost', tie: 'Draw' }[r.result]}</b>
+          <div>${r.trainer}<small>${new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${r.forfeit ? 'forfeited' : `${r.turns} ${r.turns === 1 ? 'turn' : 'turns'}`}, ${r.level}</small></div>
+          ${party('You used', r.mine)}${party('Against', r.foes)}
+        </li>`).join('')}</ol>` : '<p>No battles yet. Your wins and losses will be kept here.</p>'}`;
+    box.onclick = (e) => { if (e.target === box || e.target.closest('[data-close]')) { play.back(); box.close(); } };
     box.onclose = () => box.remove();
     this.root.append(box);
     box.showModal();
   }
 
-  /* ---------- Team selection ---------- */
+  /* ---------- Team preview ---------- */
 
-  async select() {
-    const { stage, screen, ruleset } = this;
+  // A new trainer, with six Pokémon you get to see before picking yours
+  async meet() {
+    const [sprite, kind, names] = pick(TRAINERS);
+    const name = pick(names);
+    const { foes, recent } = await ask('scout', { avoid: this.recent });
+    this.recent = [...recent, ...this.recent].slice(0, 12);
+    this.trainer = { sprite, name, title: `${kind} ${name}`, line: pick(LINES) };
+    this.foes = foes;
+  }
+
+  async preview() {
+    const { stage, screen, ruleset, trainer, foes } = this;
+    this.picked = [];
+    this.seen = null;
     await this.swap(() => {
       this.arena?.destroy();
       this.arena = null;
@@ -308,50 +328,50 @@ class Game {
       stage.scene('roster');
       stage.onFrame = null;
       if (fresh) stage.settle(); else stage.wide(0.9);
-      const illegal = this.mons.filter((m) => m.problems.length);
-      screen.className = 'screen select';
+      screen.className = 'screen preview';
       screen.onclick = null;
       screen.innerHTML = `
-        <header class="top">
-          <button type="button" class="ghost" data-quit>← Portfolio</button>
-          <div><h1>Choose ${ruleset.bring}</h1><p>Your first two picks lead. The others wait in reserve.</p></div>
-          <a class="badge" href="${ruleset.source}" target="_blank" rel="noopener" title="Official rules">${ruleset.name}</a>
-        </header>
-        <div class="roster" role="group" aria-label="Pokémon"></div>
-        <section class="profile" aria-live="polite"></section>
-        <footer class="dockbar">
-          <div class="slots" aria-hidden="true"></div>
-          <p class="count" aria-live="polite"></p>
-          <fieldset class="levels"><legend>Opponent</legend>${LEVELS.map(([id, name, text]) => `
+        ${strip(`<a href="${ruleset.source}" target="_blank" rel="noopener" title="${ruleset.game}, ${ruleset.name}">${pixel.rules}<span>${ruleset.name}</span></a>`)}
+        <section class="party mine">
+          <header><h1 tabindex="-1">Your team</h1><p>Pick ${ruleset.bring}. The first two start.</p></header>
+          <div class="rows" role="group" aria-label="Your Pokémon"></div>
+        </section>
+        <section class="party theirs">
+          <header>${portrait(trainer)}<h2>${trainer.title}</h2><p>Brings ${ruleset.bring} of these</p></header>
+          <div class="rows" role="group" aria-label="${trainer.title}’s Pokémon">${foes.map((f, i) => `
+            <button type="button" class="row" data-foe="${i}"><img src="${icon(f.sprite)}" alt=""><b>${f.name}</b><span class="types">${f.types.map(chip).join('')}</span></button>`).join('')}</div>
+          <fieldset class="levels"><legend class="sr">Opponent’s skill</legend>${LEVELS.map(([id, name, text]) => `
             <label title="${text}"><input type="radio" name="level" value="${id}" ${id === this.level ? 'checked' : ''}><span>${name}</span></label>`).join('')}</fieldset>
-          <button type="button" class="cta" data-next="fight">CONFIRM TEAM</button>
+        </section>
+        <footer class="textbox">
+          <div class="facts"><p class="say">${typed(`${trainer.title} wants to battle! Look over both teams, then pick your four.`)}</p></div>
+          <div class="ready"><p aria-live="polite"></p><button type="button" class="start" data-next="fight"></button></div>
         </footer>`;
-      if (illegal.length) {
-        screen.querySelector('.roster').insertAdjacentHTML('afterend', `<label class="expand"><input type="checkbox"> Expanded roster: also show legal alternatives</label>`);
+      if (this.mons.some((m) => m.problems.length)) {
+        screen.querySelector('.mine').insertAdjacentHTML('beforeend', '<label class="expand"><input type="checkbox"> Show legal stand-ins too</label>');
         screen.querySelector('.expand input').onchange = (e) => this.expand(e.target.checked);
       }
       this.drawRoster();
-      this.inspect(this.mons.find((m) => m.name === this.picked[0]) ?? this.mons.find((m) => !m.problems.length) ?? this.mons[0]);
     });
 
-    const grid = screen.querySelector('.roster');
-    const monAt = (e) => { const c = e.target.closest('.entry'); return c && this.mons[+c.dataset.i]; };
-    grid.onclick = (e) => { const m = monAt(e); if (m) this.toggle(m); };
-    grid.onpointerover = (e) => { if (e.pointerType === 'mouse') { const m = monAt(e); if (m) this.inspect(m); } };
-    grid.onfocusin = (e) => { const m = monAt(e); if (m) this.inspect(m); };
+    const rowAt = (e) => e.target.closest('.row');
+    const look = (e) => {
+      const { i, foe } = rowAt(e)?.dataset ?? {};
+      if (i) this.inspect(this.mons[+i]); else if (foe) this.inspect(foes[+foe], +foe);
+    };
+    screen.querySelectorAll('.rows').forEach((el) => el.addEventListener('focusin', look));
+    screen.querySelector('.mine .rows').onclick = (e) => { const b = rowAt(e); if (b) this.toggle(this.mons[+b.dataset.i]); };
+    screen.querySelector('.theirs .rows').onclick = (e) => { if (rowAt(e)) { play.select(); look(e); } };
     screen.querySelector('.levels').onchange = (e) => { this.level = e.target.value; save('fight-level', this.level); play.select(); };
-    grid.querySelector('.entry')?.focus({ preventScroll: true });
+    screen.querySelector('h1').focus({ preventScroll: true });
     await this.next();
-    save('fight-team', this.picked);
   }
 
   drawRoster() {
-    this.screen.querySelector('.roster').innerHTML = this.mons.map((m, i) => `
-      <button type="button" class="entry ${m.problems.length ? 'illegal' : ''}" data-i="${i}" aria-pressed="false" ${m.problems.length ? 'aria-disabled="true"' : ''}>
-        <span class="face"><img src="${m.src ?? icon(m.sprite)}" alt=""></span>
-        <span class="who"><b>${m.name}</b><span class="types">${(m.types ?? []).map(chip).join('')}</span></span>
-        <span class="legal">${m.problems.length ? 'Not eligible' : `Legal in ${this.ruleset.id}`}</span>
-        <span class="order"></span>
+    this.screen.querySelector('.mine .rows').innerHTML = this.mons.map((m, i) => `
+      <button type="button" class="row" data-i="${i}" aria-pressed="false" ${m.problems.length ? 'aria-disabled="true"' : ''}>
+        <img src="${m.src ?? icon(m.sprite)}" alt=""><b>${m.name}</b>
+        <span class="types">${m.problems.length ? 'Not allowed' : m.types.map(chip).join('')}</span><span class="pick"></span>
       </button>`).join('');
     this.showPicks();
   }
@@ -367,123 +387,112 @@ class Game {
   toggle(m) {
     const at = this.picked.indexOf(m.name);
     const full = this.picked.length === this.ruleset.bring;
-    this.inspect(m);
     if (m.problems.length || (at < 0 && full)) {
       play.back();
-      const note = this.screen.querySelector('.count');
-      note.innerHTML = m.problems.length ? `<b>${m.name} can’t be picked</b><small>${m.problems[0]}</small>` : `<b>${this.picked.length}/${this.ruleset.bring} selected</b><small>Team full. Deselect one first.</small>`;
-      if (!calm()) note.animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 220 });
+      this.showPicks(m.problems[0] ?? `You already have ${this.ruleset.bring}. Take one out first.`);
       return;
     }
     if (at >= 0) { this.picked.splice(at, 1); play.back(); } else { this.picked.push(m.name); play.select(); roar(0.25); }
     this.showPicks();
   }
 
-  showPicks() {
+  showPicks(problem = '') {
     const { screen, picked, mons, ruleset } = this;
-    screen.querySelectorAll('.entry').forEach((el, i) => {
+    screen.querySelectorAll('.mine .row').forEach((el, i) => {
       const at = picked.indexOf(mons[i].name);
       el.setAttribute('aria-pressed', at >= 0);
-      el.classList.toggle('full', at < 0 && picked.length === ruleset.bring);
-      el.querySelector('.order').textContent = at < 0 ? '' : at + 1;
+      el.querySelector('.pick').innerHTML = at < 0 ? '' : at + 1;
     });
     const left = ruleset.bring - picked.length;
-    screen.querySelector('.count').innerHTML = `<b>${picked.length}/${ruleset.bring} selected</b><small>${left ? `Pick ${left} more` : 'Ready to battle'}</small>`;
-    screen.querySelector('.slots').innerHTML = Array.from({ length: ruleset.bring }, (_, i) => {
-      const m = mons.find((x) => x.name === picked[i]);
-      return `<span class="${m ? 'full' : ''}"><i>${i < 2 ? 'Lead' : 'Reserve'}</i>${m ? `<img src="${m.src ?? icon(m.sprite)}" alt="">` : ''}</span>`;
-    }).join('');
-    screen.querySelector('[data-next]').disabled = left > 0;
+    screen.querySelector('.ready p').textContent = problem || (left ? `${picked.length} of ${ruleset.bring} picked` : 'Your team is ready.');
+    const go = screen.querySelector('.start');
+    go.disabled = left > 0;
+    go.textContent = left ? `Pick ${left}${picked.length ? ' more' : ''}` : 'Battle!';
     this.stage.chosen?.(picked.map((n) => mons.findIndex((m) => m.name === n)));
   }
 
-  inspect(m) {
-    if (this.seen === m && this.screen.querySelector('.profile').childElementCount) return;
+  // The text box describes whoever the cursor is on: everything about yours,
+  // and only what a trainer could know about theirs. foe: their place in the six.
+  inspect(m, foe = -1) {
+    if (this.seen === m) return;
     this.seen = m;
-    const i = this.mons.indexOf(m);
-    this.stage.feature?.(i, { id: m.sprite, name: m.name });
-    const box = this.screen.querySelector('.profile');
-    if (m.unknown) { box.innerHTML = `<h2>${m.name}</h2><p class="problem">${m.problems[0]}</p>`; return; }
+    this.stage.feature?.(foe < 0 ? this.mons.indexOf(m) : GUEST + foe, { id: m.sprite, name: m.name });
+    const box = this.screen.querySelector('.facts');
+    if (m.unknown) { box.innerHTML = `<div class="who"><h3>${m.name}</h3><p>${m.problems[0]}</p></div>`; return; }
+    const stats = (label) => `<dl class="stats" aria-label="${label}" title="${label}">${STATS.map(([k, name]) => `<div><dt>${name}</dt><dd>${m.stats[k]}</dd></div>`).join('')}</dl>`;
+    if (foe >= 0) {
+      const chart = (label, list) => (list.length ? `<div><dt>${label}</dt><dd>${list.map(([t, x]) => `<span>${chip(t)}${x === 4 || x === 0.25 ? `×${x}` : ''}</span>`).join('')}</dd></div>` : '');
+      box.innerHTML = `
+        <div class="who"><h3>${m.name}</h3><p>${m.abilities.join(', ').replace(/, ([^,]*)$/, ' or $1')}</p><p>Item and moves unknown</p></div>
+        ${stats('Base stats')}
+        <dl class="chart">${chart('Weak to', m.weak)}${chart('Resists', m.resists)}${chart('Immune', m.immune)}</dl>`;
+      return;
+    }
     box.innerHTML = `
-      <header><h2>${m.name}</h2>${m.types.map(chip).join('')}<span class="lv">Lv ${m.level}</span></header>
-      ${m.problems.length ? `<p class="problem"><b>Not eligible.</b> ${m.problems.join(' ')}</p>` : `<p class="ok">Legal in ${this.ruleset.name}</p>`}
-      <dl class="stats">${STATS.map(([k, label]) => `<div title="${m.points[k]} Stat Points"><dt>${label}</dt><dd>${m.stats[k]}</dd><i style="--v:${Math.min(1, m.stats[k] / 230)}"></i><small>${m.points[k] ? `+${m.points[k]}` : ''}</small></div>`).join('')}</dl>
-      <dl class="traits">
-        <div><dt>Ability</dt><dd><b>${m.ability.name}</b> ${m.ability.text}</dd></div>
-        <div><dt>Item</dt><dd><b>${m.item.name}</b> ${m.item.text}</dd></div>
-        <div><dt>Nature</dt><dd><b>${m.nature}</b></dd></div>
-      </dl>
-      <ul class="kit">${m.moves.map((v) => `<li title="${v.text}">${chip(v.type)}<b>${v.name}</b><span>${v.category}</span><span>${v.power || '–'}</span></li>`).join('')}</ul>
-      ${m.mega ? `<p class="aside">Enters as ${m.species} and Mega Evolves when you choose. Stats shown are ${m.name}’s.</p>` : ''}
-      ${m.note ? `<p class="aside">${m.note}</p>` : ''}`;
-    if (!calm()) box.animate([{ opacity: 0, transform: 'translateX(10px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+      <div class="who"><h3 ${m.note ? `title="${m.note}"` : ''}>${m.name}</h3>
+        ${m.problems.length ? `<p class="problem">${m.problems.join(' ')}</p>` : `<p><b>${m.ability.name}</b> ${m.ability.text}</p><p title="${m.item.text}"><b>${m.item.name}</b> ${m.mega ? `Starts as ${m.species} and Mega Evolves when you say so.` : m.item.text}</p>`}</div>
+      ${stats(`Stats at level ${m.level}, ${m.nature} nature`)}
+      <ul class="kit">${m.moves.map((v) => `<li title="${v.text}"><b>${v.name}</b>${chip(v.type)}</li>`).join('')}</ul>`;
   }
 
-  /* ---------- The challenger ---------- */
+  /* ---------- The challenge ---------- */
 
-  async challenger(trainer, mine) {
-    const { stage, screen } = this;
+  async challenge() {
+    const { stage, screen, trainer } = this;
     await this.shut(() => {
       this.arena?.destroy();
       stage.sweep();
       stage.scene('battle');
       stage.settle(calm() ? 0 : 4.2);
-      screen.className = 'screen challenger';
+      screen.className = 'screen challenge';
       screen.innerHTML = `
-        <div class="corner you"><div class="squad">${mine.map((m) => `<img src="${m.src ?? icon(m.sprite)}" alt="${m.name}">`).join('')}</div><h2>You</h2><p>Four picks, two at a time</p></div>
-        <strong class="vs" aria-hidden="true">VS</strong>
-        <div class="corner foe"><img class="trainer" src="https://play.pokemonshowdown.com/sprites/trainers/${trainer.sprite}.png" alt="" onerror="this.remove()"><h2>${trainer.title}</h2><p>“${trainer.line}”</p>
-          <div class="balls" role="img" aria-label="Four unknown Pokémon">${'<i class="pokeball"></i>'.repeat(4)}</div></div>`;
+        <figure>${portrait(trainer)}<figcaption class="tray" role="img" aria-label="Four Pokémon, not shown yet">${pixel.ball.repeat(4)}</figcaption></figure>
+        <footer class="textbox"><p class="say"></p></footer>`;
     });
     this.reveal();
-    await pause(calm() ? 600 : 800);
-    play.slam();
+    await pause(calm() ? 200 : 700);
     roar(0.8);
-    await pause(calm() ? 1200 : 2100);
+    screen.querySelector('.say').innerHTML = typed(`${trainer.title}: ${trainer.line}`);
+    await pause(calm() ? 1400 : 2300);
   }
 
   /* ---------- Battle ---------- */
 
   async fight() {
-    const { stage, screen } = this;
-    const [sprite, kind, names] = pick(TRAINERS);
-    const trainer = { sprite, title: `${kind} ${pick(names)}`, line: pick(LINES) };
+    const { stage, screen, trainer } = this;
     const mine = this.picked.map((n) => this.mons.find((m) => m.name === n));
-    const starting = ask('start', { names: this.picked, difficulty: this.level, opponent: trainer.title, avoid: this.avoid });
+    const starting = ask('start', { names: this.picked, difficulty: this.level, opponent: trainer.title, party: this.mons.filter((m) => !m.extra).map((m) => m.name) });
     starting.catch(() => {}); // reported below, once awaited
     music(true);
-    const [first] = await Promise.all([starting, this.challenger(trainer, mine)]);
-    this.avoid = first.foes.map((f) => f.id);
+    const [first] = await Promise.all([starting, this.challenge()]);
     await preload([...first.sprites.map((id) => [id, false]), ...mine.map((m) => [m.sprite, true])]);
 
     let arena;
     await this.swap(() => {
       screen.className = 'screen battle';
       screen.innerHTML = `<div class="room"></div>
-        <div class="tools">
-          <button type="button" class="ghost" data-log aria-pressed="false">Log</button>
-          <button type="button" class="ghost" data-fast aria-pressed="false">Fast</button>
-          <button type="button" class="ghost" data-mute aria-pressed="${isMuted()}">${isMuted() ? 'Unmute' : 'Mute'}</button>
-          <button type="button" class="ghost" data-forfeit>Forfeit</button>
-        </div>`;
+        ${strip(`
+          <button type="button" data-log aria-pressed="false">${pixel.log}<span>Log</span></button>
+          <button type="button" data-fast aria-pressed="false">${pixel.fast}<span>Fast</span></button>`, `
+          <button type="button" data-forfeit>${pixel.flag}<span>Forfeit</span></button>`)}`;
       arena = this.arena = new Arena(screen.querySelector('.room'), stage, { trainer, calm: calm() });
       arena.setTeam(first.request.team);
     });
 
     let stop;
     const ended = new Promise((resolve, reject) => { stop = resolve; this.abort = reject; });
-    screen.querySelector('.tools').onclick = (e) => {
+    screen.querySelector('.strip').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       const d = b.dataset;
       if ('log' in d) b.setAttribute('aria-pressed', screen.querySelector('.room').classList.toggle('log-open'));
       if ('fast' in d) { arena.fast = !arena.fast; b.setAttribute('aria-pressed', arena.fast); }
-      if ('mute' in d) { setMuted(!isMuted()); b.setAttribute('aria-pressed', isMuted()); b.textContent = isMuted() ? 'Unmute' : 'Mute'; }
       if ('forfeit' in d) {
         if (b.classList.contains('sure')) return stop({ forfeit: true });
+        const label = b.querySelector('span');
         b.classList.add('sure');
-        b.textContent = 'Click again to forfeit';
-        setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Forfeit'; }, 3000);
+        label.textContent = 'Really forfeit?';
+        setTimeout(() => { b.classList.remove('sure'); label.textContent = 'Forfeit'; }, 3000);
       }
       return null;
     };
@@ -501,44 +510,82 @@ class Game {
       }
     };
     const result = await Promise.race([battle(), ended]);
-    return this.finish(arena, trainer, mine, first.foes, result);
+    return this.finish(arena, mine, first.foes, result);
   }
 
-  async finish(arena, trainer, mine, foes, result) {
-    const { stage, screen } = this;
+  async finish(arena, mine, foes, result) {
+    const { stage, screen, trainer } = this;
     const { forfeit = false, tie = false } = result;
     const won = !!result.won;
     music(false);
     arena.destroy();
+    // After a forfeit, whoever hadn't appeared stays a secret
+    const { foes: met, team } = arena.hud;
+    const shown = foes.filter((f) => !forfeit || met.some((s) => s.name === f.nick));
     remember({
       result: won ? 'won' : tie ? 'tie' : 'lost', forfeit, turns: result.turn ?? 0, level: this.level, trainer: trainer.title,
-      mine: mine.map((m) => ({ id: m.sprite, name: m.name })), foes: forfeit ? foes.filter((f) => arena.hud.foes.some((s) => f.name.startsWith(s.name))) : foes,
+      mine: mine.map((m) => ({ id: m.sprite, name: m.name })), foes: shown.map(({ id, name }) => ({ id, name })),
     });
-    screen.querySelector('.tools').remove();
+    screen.querySelector('.strip').remove();
     screen.classList.add('over');
     if (won) { play.win(); stage.victory(['p1a', 'p1b']); roar(1); } else { play.lose(); if (!tie) stage.defeat(); }
     await pause(calm() ? 300 : won ? 1900 : 1400);
 
     const { wins, losses, streak } = summary();
     const turns = `${result.turn} ${result.turn === 1 ? 'turn' : 'turns'}`;
+    const side = (name, mons) => `<tr><th scope="row">${name}</th>${mons.map((m) => `<td class="${m.fainted ? 'fainted' : ''}"><img src="${icon(m.id)}" alt="${m.name}${m.fainted ? ', fainted' : ''}" title="${m.name}"></td>`).join('')}${`<td title="Not seen">${pixel.ball}</td>`.repeat(4 - mons.length)}</tr>`;
     const end = document.createElement('div');
-    end.className = `sheet result ${won ? 'won' : tie ? 'tie' : 'lost'}`;
+    end.className = `result ${won ? 'won' : ''}`;
     end.innerHTML = `
-      <h1>${tie ? 'Draw' : won ? 'Victory' : 'Defeat'}</h1>
-      <p>${tie ? 'Both teams went down together.' : won ? `You beat ${trainer.title} in ${turns}.` : forfeit ? `You forfeited to ${trainer.title}.` : `${trainer.title} won in ${turns}.`}</p>
-      ${forfeit ? '' : `<div class="faced" aria-label="Their team">${foes.map((f) => `<span><img src="${icon(f.id)}" alt="">${f.name}</span>`).join('')}</div>`}
-      <dl class="scores">${[['Wins', wins], ['Losses', losses], ['Win streak', streak]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-      <div class="actions">
-        <button type="button" class="cta glow" data-next="again">Rematch</button>
-        <button type="button" class="ghost" data-next="team">Change team</button>
-        <button type="button" class="ghost" data-next="lobby">Lobby</button>
-        <button type="button" class="ghost" data-quit>Portfolio</button>
-      </div>
-      <small>Every rematch brings a new opponent and a new team.</small>`;
+      <h1>${tie ? 'It’s a draw' : won ? 'You win!' : 'You lose'}</h1>
+      <table>
+        <caption>${wins} won, ${losses} lost${streak > 1 ? `, ${streak} in a row` : ''}</caption>
+        ${side('You', mine.map((m) => ({ id: m.sprite, name: m.name, fainted: team.find((p) => p.name === (m.mega ? m.species : m.name) || p.sprite === m.sprite)?.fainted })))}
+        ${side(trainer.name, shown.map((f) => ({ ...f, fainted: met.find((s) => s.name === f.nick)?.fainted })))}
+      </table>
+      ${band(tie ? `You and ${trainer.title} went down together.` : won ? `You beat ${trainer.title} in ${turns}!` : forfeit ? `You forfeited to ${trainer.title}.` : `${trainer.title} beat you in ${turns}.`, `
+        <button type="button" data-next="new">New opponent</button>
+        <button type="button" data-next="rematch">Rematch ${trainer.name}</button>
+        <button type="button" data-next="lobby">Back to lobby</button>
+        <button type="button" data-quit>Leave</button>`)}`;
     screen.append(end);
-    end.querySelector('.cta').focus({ preventScroll: true });
+    end.querySelector('.menu button').focus({ preventScroll: true });
     return this.next();
   }
+}
+
+/* ---------- Pieces every screen shares ---------- */
+
+const SOUND = () => `<button type="button" data-mute aria-pressed="${!isMuted()}">${isMuted() ? pixel.muted : pixel.sound}<span>Sound ${isMuted() ? 'off' : 'on'}</span></button>`;
+const strip = (before = '', after = `<button type="button" data-quit>${pixel.out}<span>Leave</span></button>`) => `<nav class="strip" aria-label="Options">${before}${SOUND()}${after}</nav>`;
+const band = (words, menu = '') => `<footer class="textbox"><p class="say" role="status">${typed(words)}</p>${menu && `<div class="menu">${menu}</div>`}</footer>`;
+const portrait = ({ sprite }) => `<img class="trainer" src="https://play.pokemonshowdown.com/sprites/trainers/${sprite}.png" alt="" onerror="this.remove()">`;
+
+const CURSOR = '.menu button, .row, .move:enabled, .aim:enabled, .swap:enabled, .key, .start:enabled';
+
+// Arrow keys go to the nearest thing in that direction
+function steer(e, root) {
+  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!way || e.target.matches('input') || root.querySelector('dialog[open]')) return;
+  const all = [...root.querySelectorAll(CURSOR)].filter((b) => b.checkVisibility({ visibilityProperty: true }));
+  if (!all.length) return;
+  e.preventDefault();
+  const at = document.activeElement;
+  if (!all.includes(at)) { all[0].focus({ preventScroll: true }); return; }
+  const from = at.getBoundingClientRect();
+  const middle = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+  const [x, y] = middle(from);
+  let best = null;
+  for (const b of all) {
+    const r = b.getBoundingClientRect();
+    const [bx, by] = middle(r);
+    const ahead = (bx - x) * way[0] + (by - y) * way[1];
+    const aside = way[0] ? Math.max(0, r.top - from.bottom, from.top - r.bottom) : Math.max(0, r.left - from.right, from.left - r.right);
+    if (b === at || ahead < 8) continue;
+    const far = ahead + aside * 3 + Math.abs((bx - x) * way[1] + (by - y) * way[0]) * 0.3;
+    if (!best || far < best.far) best = { b, far };
+  }
+  best?.b.focus({ preventScroll: true });
 }
 
 // The lobby opens before the engine has described the roster

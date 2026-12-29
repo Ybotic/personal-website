@@ -1,6 +1,7 @@
-// Builds the opposing trainer's four, the way strong players do: start from a
+// Builds the opposing trainer's six, the way strong players do: start from a
 // Pokémon people really use, add partners it is really used with, and give
 // each one a real set. Every team is then checked by format/legality.js.
+// Once both sides have seen each other's six, bring() picks their four.
 
 import { toID } from '../../vendor/showdown.min.js';
 import { META } from './format/meta.js';
@@ -72,10 +73,11 @@ function quality(team) {
   let value = new Set(types).size * 3 - (types.length - new Set(types).size) * 5;
 
   // A type that hits most of the team hard is a hole
+  const most = Math.ceil(team.length * 0.65);
   for (const type of dex.types.names()) {
     const weak = forms.filter((f) => dex.getImmunity(type, f) && dex.getEffectiveness(type, f) > 0).length;
     const safe = forms.filter((f) => !dex.getImmunity(type, f) || dex.getEffectiveness(type, f) < 0).length;
-    if (weak >= 3) value -= 12; else if (weak === 2 && !safe) value -= 4;
+    if (weak >= most) value -= 12; else if (weak === most - 1 && !safe) value -= 4;
   }
   const kinds = forms.map((f, i) => (team[i].evs.atk >= team[i].evs.spa && f.baseStats.atk > f.baseStats.spa ? 'physical' : 'special'));
   if (new Set(kinds).size === 2) value += 8;
@@ -103,7 +105,7 @@ export function buildOpponent(avoid = [], random = Math.random) {
   for (let tries = 0; tries < 60; tries++) {
     const team = [];
     const taken = new Set();
-    while (team.length < RULESET.bring) {
+    while (team.length < RULESET.team) {
       const mega = team.some((s) => dex.items.get(s.item).megaStone);
       const nums = new Set(team.map((s) => dex.species.get(s.species).num));
       const options = ids.filter((id) => !nums.has(dex.species.get(id).num) && !(mega && dex.species.get(id).isMega)).map((id) => {
@@ -123,7 +125,37 @@ export function buildOpponent(avoid = [], random = Math.random) {
     best = { team, value };
   }
   if (!best) throw new Error(`No legal opposing team could be built for ${RULESET.name}`);
-  return lead(best.team);
+  return best.team;
+}
+
+/* ---------- Team preview: which four to bring ---------- */
+
+const fours = (list) => list.flatMap((a, i) => list.slice(i + 1).flatMap((b, j) => list.slice(i + j + 2).flatMap((c, k) => list.slice(i + j + k + 3).map((d) => [a, b, c, d]))));
+
+const hits = (type, target) => (dex.getImmunity(type, target) ? 2 ** dex.getEffectiveness(type, target) : 0);
+
+// How a Pokémon of theirs fares against one of yours. It goes by what team
+// preview shows, your species, and never by your moves, items or picks.
+function matchup(set, rival) {
+  const form = dex.species.get(set.form);
+  const attack = Math.max(0, ...set.moves.map((m) => dex.moves.get(m)).filter((m) => m.category !== 'Status').map((m) => (
+    Math.min(m.basePower || 60, 120) / 90 * (form.types.includes(m.type) ? 1.5 : 1) * hits(m.type, rival) * form.baseStats[m.category === 'Physical' ? 'atk' : 'spa'] / 100)));
+  const danger = Math.max(...rival.types.map((t) => hits(t, form)));
+  return Math.min(attack, 3) * 4 - danger * 3 + (form.baseStats.spe > rival.baseStats.spe ? 1.5 : 0);
+}
+
+// Easy brings any four. The others weigh every possible four against your six.
+export function bring(six, rivals, level, random = Math.random) {
+  const seen = rivals.map((name) => dex.species.get(name));
+  const worth = new Map(six.map((s) => [s, seen.map((r) => matchup(s, r))]));
+  const noise = level === 'easy' ? 1e6 : level === 'normal' ? 16 : 3;
+  const options = fours(six).map((four) => {
+    let value = quality(four) + random() * noise;
+    // Two good answers to each of yours are worth more than one
+    seen.forEach((_, i) => { const [first, second] = four.map((s) => worth.get(s)[i]).sort((a, b) => b - a); value += first + second * 0.5; });
+    return { four, value };
+  });
+  return lead(options.reduce((a, b) => (b.value > a.value ? b : a)).four);
 }
 
 // Lead with the pair that does the most on turn one
