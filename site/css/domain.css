@@ -34,23 +34,6 @@
   clip-path: inset(46% 0 0 0); /* the half in front of the hole */
   transform: rotate(-16deg);
 }
-.domain-orb .name {
-  position: absolute;
-  top: 50%;
-  right: calc(100% + 14px);
-  translate: 0 -50%;
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: #0B0A2A;
-  color: #E0E7FF;
-  font: 700 12px/1.2 var(--font-display);
-  letter-spacing: .12em;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-}
-.domain-orb .name b { color: #7DD3FC; }
-.domain-orb:hover .name, .domain-orb:focus-visible .name { opacity: 1; }
 
 /* ---------- Stage ---------- */
 /* Hide the page's scrollbar without changing its width */
@@ -206,8 +189,6 @@
   .domain-orb .core { transition: transform 300ms var(--spring); }
   .domain-orb:hover .core { transform: scale(1.18); }
   .domain-orb:hover { box-shadow: 0 10px 28px rgb(0 0 0 / .22), 0 0 30px 4px rgb(99 102 241 / .75); }
-  .domain-orb .name { transform: translateX(6px); transition: transform 220ms var(--spring), opacity var(--dur) var(--ease); }
-  .domain-orb:hover .name, .domain-orb:focus-visible .name { transform: none; }
   .domain-orb.casting .halo { animation-duration: .4s; }
 }
 @media (prefers-reduced-motion: reduce) {
