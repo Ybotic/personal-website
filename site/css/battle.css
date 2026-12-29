@@ -176,9 +176,9 @@
 
 /* ---------- Battle: on the field ---------- */
 .battle { overflow: hidden; }
-.room, .hud { position: absolute; inset: 0; }
-.hud { pointer-events: none; }
-.hud button, .log { pointer-events: auto; }
+.room, .battle-hud { position: absolute; inset: 0; }
+.battle-hud { pointer-events: none; }
+.battle-hud button, .log { pointer-events: auto; }
 .rival { position: absolute; z-index: 2; top: 10px; left: var(--edge); display: flex; align-items: center; gap: 14px; height: 36px; white-space: nowrap; }
 .rival .tray { gap: 2px; }
 .tray img { width: 28px; height: 28px; object-fit: contain; }
@@ -224,7 +224,7 @@
 .log .turn { margin-top: 12px; color: var(--warm); }
 
 /* ---------- Battle: what is happening, and what to do ---------- */
-.battle .hud .textbox { left: auto; width: min(620px, 46vw); display: block; justify-items: stretch; pointer-events: none; }
+.battle .battle-hud .textbox { left: auto; width: min(620px, 46vw); display: block; justify-items: stretch; pointer-events: none; }
 .battle .say { min-height: 76px; text-align: left; text-wrap: pretty; }
 .room:not(.choosing) .deck, .choosing .textbox > .say { display: none; }
 .deck header { display: flex; align-items: center; gap: 20px; margin-bottom: 7px; }
@@ -273,7 +273,7 @@
 .tag.crit { margin-top: -30px; color: var(--bad); }
 
 /* ---------- Results and records ---------- */
-.over .hud > * { visibility: hidden; }
+.over .battle-hud > * { visibility: hidden; }
 .result h1 { position: absolute; inset: 8vh 20px auto; }
 /* Up among the crowd, so nothing covers whoever is left standing */
 .result table { position: absolute; top: calc(8vh + clamp(74.667px, 7.8vw, 112px)); left: 50%; translate: -50%; border-spacing: 0; background: var(--board); text-shadow: none; }
@@ -333,7 +333,7 @@
   .game .moves .move { padding-inline: 18px 16px; }
 }
 @media (max-width: 1000px) {
-  .battle .hud .textbox { width: 54vw; }
+  .battle .battle-hud .textbox { width: 54vw; }
   .plates.you { flex-direction: column; gap: 12px; }
   .plates.you .plate { width: 240px; }
   .kit { display: none; }
@@ -384,7 +384,7 @@
   .plates.you { right: var(--edge); bottom: 100px; flex-direction: row; gap: 20px; }
   .plates.you .plate { width: auto; flex: 1; min-width: 0; }
   .choosing .plates.you { bottom: 252px; }
-  .battle .hud .textbox { left: var(--edge); width: auto; }
+  .battle .battle-hud .textbox { left: var(--edge); width: auto; }
   .battle .say { min-height: 72px; }
   .deck h2, .move b { font: 22px/24px 'Jersey 10', system-ui, sans-serif; }
   .deck[data-view=aim] , .deck[data-view=replace] { min-height: 212px; }

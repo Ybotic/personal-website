@@ -25,7 +25,7 @@ const plate = (slot) => `
   </article>`;
 
 export const TEMPLATE = `
-  <div class="hud">
+  <div class="battle-hud">
     <header class="rival"><b class="side-name"></b><span class="tray"></span><span class="turn"></span><span class="field"></span></header>
     <div class="plates foe">${plate('p2a')}${plate('p2b')}</div>
     <div class="plates you">${plate('p1a')}${plate('p1b')}</div>
