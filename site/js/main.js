@@ -5,10 +5,9 @@
 //   3. drag-to-rearrange tiles
 //   4. the Pokémon team starting open on wide screens
 //   5. the Spotify "now playing" widget
-//   6. closing widget cards
-//   7. the "float back" animation whenever tiles move (shuffle, drag, zoom, resize)
-//   8. morphing between the home grid and the projects grid
-//   9. a bounce for clicked tiles, and the site's sounds (js/sounds.js)
+//   6. the "float back" animation whenever tiles move (shuffle, drag, zoom, resize)
+//   7. morphing between the home grid and the projects grid
+//   8. a bounce for clicked tiles, and the site's sounds (js/sounds.js)
 
 import { sounds, soundOn, setSound } from './sounds.js';
 
@@ -343,13 +342,15 @@ document.getElementById('team').open = matchMedia('(min-width: 1101px) and (min-
    ===================================================================== */
 
 const music = document.getElementById('music');
-const clip = new Audio(); // 30 seconds of the song
+const clip = new Audio(); // 30 seconds of the song, over and over
 clip.preload = 'none';
 clip.volume = 0.6;
+clip.loop = true;
 
 function startRecord() {
   music.classList.add('spinning');
-  if (soundOn() && clip.src) clip.play().catch(() => {}); // blocked or offline: it just spins
+  clip.muted = !soundOn();
+  if (clip.src) clip.play().catch(() => {}); // blocked or offline: it just spins
 }
 
 function stopRecord() {
@@ -358,28 +359,28 @@ function stopRecord() {
   clip.currentTime = 0;
 }
 
-// Started by the click itself, as Safari only allows sound during one
+// Once started it plays on, whatever else you do here, until this button is
+// clicked again. Started by the click itself, as Safari only allows sound
+// during one.
 const musicBtn = music.querySelector('summary');
 musicBtn.addEventListener('click', () => { if (!music.open) startRecord(); });
 musicBtn.addEventListener('pointerenter', () => { clip.preload = 'auto'; }, { once: true }); // a click is likely
-music.addEventListener('toggle', () => { if (!music.open) stopRecord(); });
-clip.addEventListener('ended', stopRecord);
-document.addEventListener('visibilitychange', () => { if (document.hidden) music.open = false; });
+music.addEventListener('toggle', () => { if (!music.open) { stopRecord(); updateSong(); } });
+
+// The battle and the domain have their own music, so the record stops for them
+for (const id of ['fight', 'domain']) document.getElementById(id).addEventListener('click', () => { music.open = false; });
 
 function setClip(url) {
   if (clip.src === (url ?? '')) return;
-  const spinning = music.classList.contains('spinning');
-  stopRecord();
   if (url) clip.src = url; else clip.removeAttribute('src');
-  if (spinning) startRecord();
 }
 
 async function updateSong() {
-  if (document.hidden) return;
+  if (document.hidden || music.open) return; // never change the record while it plays
   try {
     const res = await fetch('/api/now-playing');
     const song = res.ok ? await res.json() : null;
-    if (!song) return;
+    if (!song || music.open) return;
 
     const art = music.querySelector('img');
     art.hidden = !song.art;
@@ -398,25 +399,7 @@ setInterval(updateSong, 60_000);
 document.addEventListener('visibilitychange', updateSong); // catch up on return
 
 /* =====================================================================
-   6. Widget cards
-   ===================================================================== */
-
-// Any open card closes on Escape or a click elsewhere. (Opening one card
-// already closes the others: they share name="widget" in the HTML.)
-const openWidget = () => document.querySelector('.widget[open]');
-addEventListener('click', (e) => {
-  const open = openWidget();
-  if (open && !open.contains(e.target)) open.open = false;
-});
-addEventListener('keydown', (e) => {
-  const open = openWidget();
-  if (e.key !== 'Escape' || !open) return;
-  if (open.contains(document.activeElement)) open.querySelector('summary').focus();
-  open.open = false;
-});
-
-/* =====================================================================
-   7. Float back on zoom / resize
+   6. Float back on zoom / resize
    Ctrl + scroll zoom changes the page's width in CSS pixels, so the grid
    lays out again. Tiles glide from their old box to the new one.
    ===================================================================== */
@@ -440,7 +423,7 @@ document.fonts?.ready.then(() => { lastLayout = boxes(layoutBox); });
 addEventListener('load', () => { lastLayout = boxes(layoutBox); });
 
 /* =====================================================================
-   8. Home <-> projects
+   7. Home <-> projects
    Both grids are on the page and <html data-view> shows one of them. The
    tiles are paired up, so the browser can morph each into its partner:
    the "Projects" tile becomes the projects header, the hero becomes the
@@ -504,7 +487,7 @@ document.title = TITLES[root.dataset.view];
 addEventListener('popstate', (e) => showView(viewInUrl(), !e.hasUAVisualTransition));
 
 /* =====================================================================
-   9. Clicks and sounds
+   8. Clicks and sounds
    ===================================================================== */
 
 // Every tile answers a click, link or not. Each has its own note, so
@@ -540,6 +523,7 @@ function updateSoundButton() {
 
 soundBtn.addEventListener('click', () => {
   setSound(!soundOn());
+  clip.muted = !soundOn();
   sounds.open();
   updateSoundButton();
 });
