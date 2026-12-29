@@ -11,6 +11,7 @@ export function setSound(value) {
 }
 
 const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51]; // C major pentatonic: any order sounds fine
+const TILES = [...SCALE.slice(0, 7), 698.46]; // one each, in the order of index.html; the last, Say hi, is an F5
 const VOLUME = 0.16;
 
 let ctx = null;
@@ -50,7 +51,7 @@ function pluck(note, level = 1, delay = 0) {
 }
 
 const SOUNDS = {
-  tile: (i) => pluck(SCALE[i % SCALE.length]),
+  tile: (i) => pluck(TILES[i % TILES.length]),
   lift: () => tone(260, 520, 0.12, 0.8),
   swap: () => pluck(SCALE[Math.floor(Math.random() * 5)], 0.4),
   drop: () => { tone(420, 170, 0.14, 1); pluck(SCALE[0], 0.35, 0.05); },
