@@ -10,13 +10,13 @@ const set = (species, item, ability, nature, points, moves, more = {}) => {
 
 export const SETS = {
   // Enters as Gengar and Mega Evolves mid-battle, as in the games
-  'Mega Gengar': set('Gengar', 'Gengarite', 'Cursed Body', 'Timid', '2/0/0/32/0/32', ['Shadow Ball', 'Sludge Bomb', 'Icy Wind', 'Protect']),
+  'Mega Gengar': set('Gengar', 'Gengarite', 'Cursed Body', 'Timid', '2/0/0/32/0/32', ['Shadow Ball', 'Disable', 'Perish Song', 'Protect']),
   Archaludon: set('Archaludon', 'Leftovers', 'Stamina', 'Calm', '32/0/1/1/21/11', ['Electro Shot', 'Flash Cannon', 'Dragon Pulse', 'Protect']),
-  Vivillon: set('Vivillon-Fancy', 'Focus Sash', 'Compound Eyes', 'Timid', '2/0/0/32/0/32', ['Hurricane', 'Sleep Powder', 'Pollen Puff', 'Rage Powder'], {
+  Vivillon: set('Vivillon-Fancy', 'Focus Sash', 'Compound Eyes', 'Timid', '2/0/0/32/0/32', ['Hurricane', 'Sleep Powder', 'Rage Powder', 'Protect'], {
     name: 'Vivillon',
     note: 'The official list has Vivillon only in its Fancy Pattern, so that is the pattern it battles in. Patterns are purely cosmetic.',
   }),
-  Incineroar: set('Incineroar', 'Sitrus Berry', 'Intimidate', 'Careful', '32/0/6/0/3/25', ['Fake Out', 'Flare Blitz', 'Throat Chop', 'Parting Shot']),
-  Rillaboom: set('Rillaboom', 'Miracle Seed', 'Grassy Surge', 'Adamant', '24/32/0/0/4/6', ['Fake Out', 'Grassy Glide', 'Wood Hammer', 'U-turn']),
-  Politoed: set('Politoed', 'Mystic Water', 'Drizzle', 'Modest', '7/0/0/32/0/27', ['Muddy Water', 'Ice Beam', 'Helping Hand', 'Protect']),
+  Incineroar: set('Incineroar', 'Sitrus Berry', 'Intimidate', 'Careful', '32/0/6/0/3/25', ['Fake Out', 'Flare Blitz', 'Parting Shot', 'Protect']),
+  Rillaboom: set('Rillaboom', 'Miracle Seed', 'Grassy Surge', 'Adamant', '24/32/0/0/4/6', ['Fake Out', 'Grassy Glide', 'U-turn', 'Protect']),
+  Politoed: set('Politoed', 'Mystic Water', 'Drizzle', 'Modest', '7/0/0/32/0/27', ['Weather Ball', 'Perish Song', 'Encore', 'Protect']),
 };
