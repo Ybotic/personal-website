@@ -1,9 +1,20 @@
 # personal-website
 
-[ybot.wf](https://www.ybot.wf) runs on Cloudflare Workers. Pushing to `main` deploys it.
+My personal site, where I'll experiment a lot. Live at [ybot.wf](https://www.ybot.wf), it's a simple bento grid with a lot to play around with.
 
-- `site/` is the website, served as it is
-- `worker/index.mjs` handles redirects, `/api/now-playing` and `/trials`
-- `npm run dev` runs it locally, and `npm run deploy` deploys it by hand
+## Features
 
-Vercel also deploys every push, as a backup: [ybotic.vercel.app](https://ybotic.vercel.app)
+- **Tile layout** you can drag around or shuffle, with a projects page that morphs out of the home page
+- **Light and dark mode**
+- **Spotify widget** showing what I'm listening to, with a short clip of the song
+- **Pokémon battle game**: a 3D doubles battle against my team, with three difficulty levels
+- **Domain Expansion**: a button that shatters the page into space, then puts it back together
+- **Sound effects** you can turn off
+
+## Tech stack
+
+- **Frontend:** HTML, CSS and JavaScript, with no framework
+- **3D:** Three.js and WebGL
+- **Battle engine:** Pokémon Showdown's simulator
+- **Song info:** Spotify API, with clips from Apple's iTunes Search API
+- **Hosting:** Cloudflare Workers, with Vercel as a backup
