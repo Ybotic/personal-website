@@ -1,4 +1,4 @@
-// The "Fight my team" button. The game itself (js/battle/, and the battle
+// The "Try out my team" button. The game itself (js/battle/, and the battle
 // engine in its own worker) loads only when it is opened.
 
 const button = document.getElementById('fight');

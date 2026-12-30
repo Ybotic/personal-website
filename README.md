@@ -7,7 +7,7 @@ My personal site, where I'll experiment a lot. Live at [ybot.wf](https://www.ybo
 - **Tile layout** you can drag around or shuffle, with a projects page that morphs out of the home page
 - **Light and dark mode**
 - **Spotify widget** showing what I'm listening to, with a short clip of the song
-- **Pokémon battle game**: a 3D doubles battle against my team, with three difficulty levels
+- **Pokémon battle game**: a 3D doubles battle where you can try out my current team, with three difficulty levels
 - **Domain Expansion**: a button that shatters the page into space, then puts it back together
 - **Sound effects** you can turn off
 
