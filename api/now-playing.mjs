@@ -1,8 +1,7 @@
 // GET /api/now-playing -> the song playing on Spotify, or the last one played.
-// Runs on Vercel so the Spotify keys never reach the browser.
+// Runs on the server so the Spotify keys never reach the browser: worker/index.mjs
+// calls nowPlaying() on Cloudflare, and the handler at the end is for Vercel.
 // Needs SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN.
-
-import { previewOf } from './_preview.mjs';
 
 const API = 'https://api.spotify.com/v1/me/player';
 let token = null; // reused while the function stays warm
@@ -38,25 +37,31 @@ async function get(path) {
   return res.json();
 }
 
-const tidy = async (track, playing) => ({
+const tidy = (track, playing) => ({
   playing,
   title: track.name.replace(/(\S)\s+\[.*\]$/, '$1'), // drops a long "[Music from ...]"
   artist: track.artists.map((a) => a.name).join(', '),
   url: track.external_urls.spotify,
   art: track.album.images.at(-2)?.url ?? track.album.images[0]?.url ?? null, // the ~300px one
-  preview: await previewOf(track), // a 30-second clip, or null
+  track: { // what site/js/preview.js needs to find a 30-second clip
+    id: track.id,
+    name: track.name,
+    artists: track.artists.map(({ name }) => ({ name })),
+    duration_ms: track.duration_ms,
+    explicit: track.explicit,
+  },
 });
+
+export async function nowPlaying() {
+  const now = await get('/currently-playing');
+  if (now?.is_playing && now.item?.type === 'track') return tidy(now.item, true);
+  const recent = await get('/recently-played?limit=1');
+  return recent?.items?.[0] ? tidy(recent.items[0].track, false) : null;
+}
 
 export default async function handler(req, res) {
   try {
-    const now = await get('/currently-playing');
-    let song = null;
-    if (now?.is_playing && now.item?.type === 'track') {
-      song = await tidy(now.item, true);
-    } else {
-      const recent = await get('/recently-played?limit=1');
-      if (recent?.items?.[0]) song = await tidy(recent.items[0].track, false);
-    }
+    const song = await nowPlaying();
     // Vercel's cache answers most visits, so traffic can't hit Spotify's rate limit
     // (the browser itself must not cache, or it would show the previous song).
     res.setHeader('Vercel-CDN-Cache-Control', 'max-age=30');

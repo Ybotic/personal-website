@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ybot",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-30",
+  "compatibility_flags": ["nodejs_compat"], // process.env and Buffer, for api/now-playing.mjs
+  "workers_dev": true,
+  // worker/index.mjs sends ybot.wf to www.ybot.wf
+  "routes": [
+    { "pattern": "www.ybot.wf", "custom_domain": true },
+    { "pattern": "ybot.wf", "custom_domain": true }
+  ],
+  "dev": { "host": "localhost" }, // otherwise wrangler dev acts as www.ybot.wf and redirects to it
+  "assets": {
+    "directory": "site",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    // Everything else in site/ is served directly, which is free and doesn't run the Worker
+    "run_worker_first": ["/", "/index.html", "/api/*", "/trials", "/trials/*"]
+  },
+  // Set with: npx wrangler secret put <NAME>
+  "secrets": {
+    "required": ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN"]
+  }
+}

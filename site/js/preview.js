@@ -1,8 +1,9 @@
 // Finds a 30-second clip of a Spotify track. Spotify stopped giving these out,
 // so this looks the song up in Apple's public search, which needs no key.
-// (The underscore keeps Vercel from serving this file as its own endpoint.)
+// It runs in the browser because Apple limits searches per IP address, and
+// Cloudflare's servers share theirs with everyone else's.
 
-const found = new Map(); // track id -> clip, reused while the function stays warm
+const found = new Map(); // track id -> clip
 
 const plain = (text) => text.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 // "Dreamers [Music from ...]", "Hall of Fame (feat. ...)", "Song - 2011 Remaster" -> the bare title
@@ -26,7 +27,6 @@ export async function previewOf(track) {
     const wanted = track.explicit ? 'explicit' : 'notExplicit';
     const hit = hits.find((r) => r.trackExplicitness === wanted) ?? hits.find((r) => r.trackExplicitness !== 'explicit') ?? null;
     const clip = hit?.previewUrl ?? null;
-    if (found.size > 200) found.clear();
     found.set(track.id, clip);
     return clip;
   } catch {

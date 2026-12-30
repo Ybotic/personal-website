@@ -10,6 +10,7 @@
 //   8. a bounce for clicked tiles, and the site's sounds (js/sounds.js)
 
 import { sounds, soundOn, setSound } from './sounds.js';
+import { previewOf } from './preview.js';
 
 const root = document.documentElement;
 const grids = { home: document.getElementById('home'), projects: document.getElementById('projects') };
@@ -380,7 +381,9 @@ async function updateSong() {
   try {
     const res = await fetch('/api/now-playing');
     const song = res.ok ? await res.json() : null;
-    if (!song || music.open) return;
+    if (!song) return;
+    const preview = await previewOf(song.track);
+    if (music.open) return;
 
     const art = music.querySelector('img');
     art.hidden = !song.art;
@@ -389,7 +392,7 @@ async function updateSong() {
     link.href = song.url;
     link.setAttribute('aria-label', `${song.title} by ${song.artist}: open in Spotify`);
     music.classList.toggle('playing', song.playing);
-    setClip(song.preview);
+    setClip(preview);
     music.hidden = false;
   } catch {} // offline or no API: leave things as they are
 }

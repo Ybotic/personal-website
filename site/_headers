@@ -1,0 +1,4 @@
+# Read by Cloudflare. Vercel adds these two by itself.
+/*
+  Access-Control-Allow-Origin: *
+  Strict-Transport-Security: max-age=63072000
